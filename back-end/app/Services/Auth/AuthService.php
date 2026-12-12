@@ -2,16 +2,12 @@
 
 namespace App\Services\Auth;
 
-
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
-    /**
-     * Register a new customer.
-     */
     public function register(array $data): array
     {
         $user = User::create([
@@ -30,13 +26,9 @@ class AuthService
         ];
     }
 
-    /**
-     * Login an existing user.
-     */
     public function login(array $credentials): array
     {
-        $user = User::where('email', $credentials['email'])
-            ->first();
+        $user = User::where('email', $credentials['email'])->first();
 
         if (
             ! $user ||
@@ -44,6 +36,15 @@ class AuthService
         ) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        if (
+            array_key_exists('is_active', $user->getAttributes())
+            && ! (bool) $user->is_active
+        ) {
+            throw ValidationException::withMessages([
+                'email' => ['This account is inactive.'],
             ]);
         }
 
@@ -57,21 +58,17 @@ class AuthService
         ];
     }
 
-    /**
-     * Logout from the current device.
-     */
     public function logout(User $user): void
     {
-        $user->currentAccessToken()?->delete();
+        $token = $user->currentAccessToken();
+
+        if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $token->delete();
+        }
     }
 
-    /**
-     * Logout from all devices.
-     */
     public function logoutFromAllDevices(User $user): void
     {
         $user->tokens()->delete();
     }
 }
-
-?>
