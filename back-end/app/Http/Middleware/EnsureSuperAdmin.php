@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Responses\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,9 +18,10 @@ class EnsureSuperAdmin
             && (bool) $user->is_super_admin;
 
         if (! $isSuperAdmin) {
-            return response()->json([
-                'message' => 'You are not authorized to access this resource.',
-            ], 403);
+            return ApiResponse::error(
+                'You are not authorized to access this resource.',
+                403,
+            );
         }
 
         return $next($request);

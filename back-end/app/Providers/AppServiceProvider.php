@@ -22,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('registration', function (Request $request) {
+            $identifier = strtolower((string) $request->input('email', ''));
+
+            return Limit::perMinute(5)->by(
+                $request->ip().'|'.$identifier
+            );
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $identifier = strtolower((string) $request->input('email', ''));
 

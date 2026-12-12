@@ -2,9 +2,13 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Responses\ApiResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:registration');
+
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
 
@@ -18,22 +22,7 @@ Route::prefix('v1')->group(function () {
         ->prefix('admin')
         ->group(function () {
             Route::get('/dashboard', function () {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Welcome Super Admin.',
-                    'data' => null,
-                ]);
+                return ApiResponse::success('Welcome Super Admin.');
             });
         });
-});
-
-// Keep the previous admin URL available while platform routes move to /api/v1.
-Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', function () {
-        return response()->json([
-            'success' => true,
-            'message' => 'Welcome Super Admin.',
-            'data' => null,
-        ]);
-    });
 });
