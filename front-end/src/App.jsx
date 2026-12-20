@@ -1,122 +1,38 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React,{useState} from 'react';
+import {ShieldCheck,Wrench,LayoutDashboard,Users,Smartphone,ClipboardList,UserRound,Shield,FileBarChart,Settings,LogOut,Search,Plus,Eye,Trash2,Bell,ChevronLeft,ChevronRight,CheckCircle2,Clock,Package,Download,MoreVertical,Mail,Lock,ArrowLeft,Laptop,CalendarDays,DollarSign,Menu,X,ChartNoAxesCombined,AlertCircle,UserPlus} from 'lucide-react';
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+const starterCustomers=[['Ahmed Mohamed','01012345678','ahmed@mail.com'],['Sara Ali','01023456789','sara@mail.com'],['Omar Hassan','01034567890','omar@mail.com'],['Fatma Khaled','01045678901','fatma@mail.com'],['Mohamed Tarek','01056789012','mohamed@mail.com']];
+const starterDevices=[['iPhone 15','Apple','iPhone 15'],['Samsung S24','Samsung','S24'],['iPad Air','Apple','iPad Air'],['Laptop DELL','Dell','Inspiron'],['iPhone 14','Apple','iPhone 14']];
+const starterTechs=[['Ahmed Magdy','01012345678','Mobile'],['Khaled Sami','01023456789','Laptops'],['Mohamed Anwar','01034567890','Phones'],['Youssef Adel','01045678901','Tablets'],['Ali Hassan','01056789012','All Devices']];
+const starterRequests=[{id:'#1001',customer:'Ahmed Mohamed',device:'iPhone 15',status:'Under Repair',date:'Nov 18, 2026'},{id:'#1002',customer:'Sara Ali',device:'Laptop DELL',status:'Waiting Approval',date:'Nov 18, 2026'},{id:'#1003',customer:'Omar Hassan',device:'Samsung S24',status:'Under Inspection',date:'Nov 18, 2026'},{id:'#1004',customer:'Fatma Khaled',device:'iPad Air',status:'Ready Pickup',date:'Nov 17, 2026'},{id:'#1005',customer:'Mohamed Tarek',device:'iPhone 14',status:'Delivered',date:'Nov 17, 2026'}];
+const navAdmin=[['Dashboard',LayoutDashboard],['Customers',Users],['Devices',Smartphone],['Repair Requests',ClipboardList],['Technicians',UserRound],['Warranties',ShieldCheck],['Reports',FileBarChart],['Settings',Settings]];
+const navCustomer=[['My Dashboard',LayoutDashboard],['My Requests',ClipboardList],['My Devices',Smartphone],['My Warranties',ShieldCheck],['Profile',UserRound]];
+function Logo({large=false}){return <div className={'brand '+(large?'brand-large':'')}><div className="brand-icon"><ShieldCheck size={large?42:26}/><Wrench size={large?23:15} className="wrench-symbol"/></div><div><strong>Damanak</strong><small>Repair · Track · Trust</small></div></div>}
+function Status({value}){let cls=value==='Delivered'||value==='Active'||value==='Ready Pickup'?'green':value==='Under Repair'||value==='Under Inspection'?'blue':value==='Waiting Approval'?'orange':'gray';return <span className={'status '+cls}>{value}</span>}
+function App(){const [page,setPage]=useState('Login');const [user,setUser]=useState('Admin');const [query,setQuery]=useState('');const [requests,setRequests]=useState(starterRequests);const [customers,setCustomers]=useState(starterCustomers);const [devices,setDevices]=useState(starterDevices);const [techs,setTechs]=useState(starterTechs);const [modal,setModal]=useState(null);const [notice,setNotice]=useState('');const [sidebar,setSidebar]=useState(false);const [selected,setSelected]=useState('#1002');
+ const go=(p)=>{setPage(p);setQuery('');setSidebar(false);window.scrollTo(0,0)};
+ const alertMsg=(s)=>{setNotice(s);setTimeout(()=>setNotice(''),3600)};
+ const login=(e)=>{e.preventDefault();setUser('Admin');go('Admin Dashboard')};
+ const register=(e)=>{e.preventDefault();setUser('Customer');go('Customer Dashboard');alertMsg('Account created successfully!')};
+ const opening=(id)=>{setSelected(id);go('Request Details')};
+ const deleteRow=(kind,i)=>{if(kind==='Customers')setCustomers(v=>v.filter((_,j)=>i!==j));if(kind==='Devices')setDevices(v=>v.filter((_,j)=>i!==j));if(kind==='Technicians')setTechs(v=>v.filter((_,j)=>i!==j));alertMsg('Item deleted')};
+ const addRecord=(e)=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(modal==='Customers')setCustomers(a=>[...a,[v.name,v.phone,v.email]]);else if(modal==='Devices')setDevices(a=>[...a,[v.name,v.brand,v.model]]);else if(modal==='Technicians')setTechs(a=>[...a,[v.name,v.phone,v.specialty]]);else if(modal==='Repair Requests')setRequests(a=>[{id:'#'+(1001+a.length),customer:v.customer,device:v.device,status:'Waiting Approval',date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})},...a]);setModal(null);alertMsg('Added successfully')};
+ const current=requests.find(r=>r.id===selected)||requests[1];
+ const viewTitle=page==='Admin Dashboard'?'Dashboard':page==='Customer Dashboard'?'My Dashboard':page;
+ const adminPages=['Admin Dashboard','Repair Requests','Request Details','Customers','Devices','Technicians','Warranties','Reports','Settings'];
+ const isAdmin=adminPages.includes(page);const isPortal=['Customer Dashboard','Track Request','Receipt & Warranty','My Requests','My Devices','My Warranties','Profile'].includes(page);
+ function side(){const nav=isAdmin?navAdmin:navCustomer;return <aside className={'sidebar '+(sidebar?'open':'')}><div className="side-logo"><Logo/></div><div className="nav-list">{nav.map(([label,Icon])=>{let dest=label==='Dashboard'?'Admin Dashboard':label==='My Dashboard'?'Customer Dashboard':label==='My Requests'?'Track Request':label==='My Warranties'?'Receipt & Warranty':label;return <button key={label} className={'nav-link '+(page===dest||page===label?'active':'')} onClick={()=>go(dest)}><Icon size={17}/>{label}</button>})}</div><button className="nav-link logout" onClick={()=>go('Login')}><LogOut size={17}/>Logout</button></aside>}
+ function searchBox(placeholder){return <div className="search-box"><Search size={17}/><input placeholder={placeholder} value={query} onChange={e=>setQuery(e.target.value)}/></div>}
+ function dataPage(kind,cols,rows){let names=kind==='Customers'?['Full Name','Phone','Email']:kind==='Devices'?['Device Name','Brand','Model']:['Full Name','Phone','Specialty'];return <><div className="section-header"><h2>{kind}</h2><button className="primary" onClick={()=>setModal(kind)}><Plus size={16}/>Add {kind==='Customers'?'Customer':kind==='Devices'?'Device':'Technician'}</button></div><section className="panel">{searchBox('Search '+kind.toLowerCase()+'...')}<div className="table-wrap"><table><thead><tr><th>#</th>{cols.map(c=><th key={c}>{c}</th>)}<th>Actions</th></tr></thead><tbody>{rows.filter(r=>r.join(' ').toLowerCase().includes(query.toLowerCase())).map((r,i)=><tr key={i}><td>{i+1}</td>{r.map((c,j)=><td key={j}>{c}</td>)}<td><div className="row-actions"><button title="View" onClick={()=>alertMsg(names.map((n,j)=>n+': '+r[j]).join(' | '))}><Eye size={16}/></button><button className="danger-icon" title="Delete" onClick={()=>deleteRow(kind,rows.indexOf(r))}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div><div className="paging"><button><ChevronLeft size={14}/></button><span className="page-num">1</span><button><ChevronRight size={14}/></button></div></section></>}
+ function tableRequests(){return <div className="table-wrap"><table><thead><tr>{['#','Customer','Device','Status','Date','Actions'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{requests.filter(r=>Object.values(r).join(' ').toLowerCase().includes(query.toLowerCase())).map(r=><tr key={r.id}><td>{r.id}</td><td>{r.customer}</td><td>{r.device}</td><td><Status value={r.status}/></td><td>{r.date}</td><td><button className="icon-btn" onClick={()=>opening(r.id)} title="View details"><Eye size={16}/></button><button className="icon-btn" onClick={()=>opening(r.id)}><MoreVertical size={15}/></button></td></tr>)}</tbody></table></div>}
+ const stats=[[124,'Total Requests',ClipboardList],[48,'In Progress',Wrench],[32,'Ready for Pickup',Package],[892,'Customers',Users]];
+ function adminDashboard(){return <><div className="section-header"><div><h2>Dashboard</h2><p>Welcome back, Admin!</p></div></div><div className="stats">{stats.map(([n,label,Icon])=><div className="stat-card" key={label}><Icon size={27}/><strong>{n}</strong><small>{label}</small></div>)}</div><div className="dash-grid"><section className="panel"><h3>Requests Overview</h3><div className="chart"><div className="chart-line"/><div className="chart-points">{[27,36,54,43,73,85].map((n,i)=><span key={i} style={{bottom:n+'%',left:(3+i*18)+'%'}}/>)}</div></div><div className="chart-labels"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div></section><section className="panel"><div className="panel-title"><h3>Recent Requests</h3><button className="text-btn" onClick={()=>go('Repair Requests')}>View All →</button></div>{requests.slice(0,5).map(r=><button className="recent" key={r.id} onClick={()=>opening(r.id)}><span>{r.id}</span><b>{r.customer}</b><Status value={r.status}/></button>)}</section></div></>}
+ function requestDetails(){return <><button className="back" onClick={()=>go('Repair Requests')}><ArrowLeft size={16}/>Back to Requests</button><div className="section-header"><h2>Repair Ticket {current.id}</h2><Status value={current.status}/></div><div className="detail-grid"><section className="panel detail-main"><div className="two-details"><div><small>Customer</small><b><UserRound size={18}/>{current.customer}</b><span>01012345678</span></div><div><small>Device</small><b><Laptop size={18}/>{current.device}</b><span>SN: DELL123456</span></div></div><h4>Issue Description</h4><p>Laptop is overheating and shutting down randomly.</p><h4>Inspection Notes</h4><p>Needs thermal paste and cleaning.</p><div className="detail-footer"><div><DollarSign size={20}/><div><small>Estimated Cost</small><b>600 EGP</b></div></div><div><CalendarDays size={20}/><div><small>Expected Delivery</small><b>Nov 19, 2026</b></div></div></div><div className="approval"><button className="success" onClick={()=>{setRequests(rs=>rs.map(r=>r.id===current.id?{...r,status:'Under Repair'}:r));alertMsg('Repair approved')}}>✓ Approve Repair</button><button className="outline-danger" onClick={()=>alertMsg('Request rejected')}>✕ Reject</button></div></section><section className="panel"><h3>Status History</h3><div className="timeline">{[['Received','Nov 18, 10:00 AM'],['Under Inspection','Nov 18, 12:00 PM'],['Waiting for Approval','Nov 19, 03:00 PM'],['Under Repair','Pending'],['Ready for Pickup','Pending'],['Delivered','Pending']].map(([title,time],i)=><div className={'timeline-step '+(i<3?'done':'')} key={title}><span className="dot"/><b>{title}</b><small>{time}</small></div>)}</div></section></div></>}
+ function warranties(){return <><h2>Warranties</h2><div className="warranty-grid"><section className="panel"><div className="section-header"><h3>Warranties</h3></div>{searchBox('Search by device...')}<div className="table-wrap"><table><thead><tr>{['#','Device','Warranty Until','Status'].map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{starterDevices.filter(r=>r[0].toLowerCase().includes(query.toLowerCase())).map((r,i)=><tr key={i}><td>{i+1}</td><td>{r[0]}</td><td>Nov {20+i}, 2027</td><td><Status value="Active"/></td></tr>)}</tbody></table></div></section><div className="warranty-card"><ShieldCheck size={57}/><h3>Warranty<br/>Valid</h3><small>Valid Until<br/>Nov 20, 2027</small></div></div></>}
+ function customerDashboard(){return <><div className="section-header"><div><h2>My Dashboard</h2><p>Track your devices and requests</p></div></div><div className="stats customer-stats">{[[1,'Active Request',ClipboardList],[1,'Warranty',ShieldCheck],[3,'Total Repairs',Wrench]].map(([n,t,I])=><div className="stat-card" key={t}><I size={25}/><strong>{n}</strong><small>{t}</small></div>)}</div><h3>Recent Requests</h3><div className="panel portal-request"><Laptop size={62}/><div><b>Recent Request</b><p>#1002 · Laptop DELL</p><small>Submitted: Nov 18, 2026</small></div><Status value="Under Repair"/><button className="text-btn" onClick={()=>go('Track Request')}>View Details →</button></div></>}
+ function trackRequest(){let stages=['Received','Under Inspection','Waiting Approval','Under Repair','Ready Pickup'];return <><h2>Track Your Request</h2><section className="panel"><div className="progress-steps">{stages.map((s,i)=><div className="progress-step" key={s}><span className={'step-circle '+(i<4?'completed':'')}><CheckCircle2 size={20}/></span><small>{s}</small></div>)}</div><div className="portal-request"><Laptop size={74}/><div><b>Request #1002</b><p>Laptop DELL</p><small>Submitted: Nov 18, 2026</small></div><Status value="Under Repair"/></div></section></>}
+ function receipt(){return <><h2>Service Receipt</h2><div className="receipt-grid"><section className="panel"><div className="receipt-tabs"><b>Receipt</b><button onClick={()=>go('Receipt & Warranty')}>Warranty</button></div><h3>Service Receipt</h3>{[['Ticket #','#1002'],['Device','Laptop DELL'],['Service Date','Nov 19, 2026'],['Delivery Date','Nov 20, 2026'],['Total Cost','600 EGP']].map(([a,b])=><div className="receipt-row" key={a}><b>{a}:</b><span>{b}</span></div>)}<button className="primary download" onClick={()=>window.print()}><Download size={16}/>Print / Save PDF</button></section><div className="warranty-card"><ShieldCheck size={54}/><h3>Warranty<br/>Valid</h3><small>Until<br/>Nov 20, 2027</small></div></div></>}
+ function authPage(){return <div className="auth-screen"><div className="auth-promo"><Logo large/><div className="auth-art"><Wrench size={100} strokeWidth={1}/></div><p>Your device, our care</p></div><div className="auth-form"><h2>{page==='Login'?'Welcome Back!':'Create Account'}</h2><p>{page==='Login'?'Login to your account':'Start your journey with us'}</p>{page==='Register'&&<div className="account-toggle"><button className="selected">Customer</button><button onClick={()=>alertMsg('Technician registrations are managed by admin')}>Technician</button><button onClick={()=>alertMsg('Shop accounts coming soon')}>Shop Admin</button></div>}<form onSubmit={page==='Login'?login:register}>{page==='Register'&&<label><UserRound size={17}/><input required placeholder="Full Name"/></label>}<label><Mail size={17}/><input type="email" required placeholder="Email Address"/></label><label><Lock size={17}/><input type="password" required placeholder="Password" minLength={4}/></label><button className="primary full">{page==='Login'?'Login':'Register'}</button></form>{page==='Login'?<><div className="or">or continue with</div><div className="social"><button onClick={()=>alertMsg('Connect Google authentication to enable sign-in')}>🌐 Google</button><button onClick={()=>alertMsg('Connect Microsoft authentication to enable sign-in')}>🟦 Microsoft</button></div><p className="switch">Don't have an account? <button onClick={()=>go('Register')}>Sign Up</button></p></>:<p className="switch">Already have an account? <button onClick={()=>go('Login')}>Login</button></p>}</div></div>}
+ return <div className="app">{page==='Login'||page==='Register'?<div className="auth-wrap">{authPage()}</div>:<div className="workspace">{side()}<div className="main-col"><header className="topbar"><button className="mobile-menu" onClick={()=>setSidebar(!sidebar)}>{sidebar?<X size={22}/>:<Menu size={22}/>}</button><span>{viewTitle}</span><div className="topright"><Bell size={19}/><UserRound size={19}/><span>{isAdmin?'Admin':'Sara Ali'}</span></div></header><main className="content">{page==='Admin Dashboard'?adminDashboard():page==='Repair Requests'?<><div className="section-header"><h2>Repair Requests</h2><button className="primary" onClick={()=>setModal('Repair Requests')}><Plus size={16}/>New Request</button></div><section className="panel">{searchBox('Search by ticket or customer...')}{tableRequests()}<div className="paging"><button><ChevronLeft size={15}/></button><span className="page-num">1</span><button><ChevronRight size={15}/></button></div></section></>:page==='Request Details'?requestDetails():page==='Customers'?dataPage('Customers',['Name','Phone','Email'],customers):page==='Devices'?dataPage('Devices',['Device Name','Brand','Model'],devices):page==='Technicians'?dataPage('Technicians',['Name','Phone','Specialization'],techs):page==='Warranties'||page==='My Warranties'?warranties():page==='Customer Dashboard'?customerDashboard():page==='Track Request'||page==='My Requests'?trackRequest():page==='Receipt & Warranty'?receipt():page==='My Devices'?dataPage('Devices',['Device Name','Brand','Model'],devices.slice(0,3)):page==='Reports'?<><h2>Reports</h2>{adminDashboard()}</>:<section className="panel"><h2>{page}</h2><p>Manage your {page.toLowerCase()} here.</p></section>}</main></div></div>}{notice&&<div className="toast" role="status">{notice}</div>}{modal&&<div className="modal-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div className="modal"><div className="section-header"><h2>Add {modal==='Repair Requests'?'Repair Request':modal.slice(0,-1)}</h2><button className="icon-btn" onClick={()=>setModal(null)}><X size={20}/></button></div><form onSubmit={addRecord}>{(modal==='Customers'?[['name','Full Name'],['phone','Phone'],['email','Email']]:modal==='Devices'?[['name','Device Name'],['brand','Brand'],['model','Model']]:modal==='Technicians'?[['name','Full Name'],['phone','Phone'],['specialty','Specialization']]:[['customer','Customer Name'],['device','Device Name']]).map(([name,label])=><label className="modal-label" key={name}>{label}<input required name={name} placeholder={label}/></label>)}<div className="modal-footer"><button type="button" className="secondary" onClick={()=>setModal(null)}>Cancel</button><button className="primary" type="submit"><Plus size={15}/>Add</button></div></form></div></div>}</div>
 }
-
-export default App
+export default App;
