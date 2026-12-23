@@ -56,3 +56,73 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Dmanak API v1
+
+All endpoints use the `/api/v1` prefix and return `{ success, message, data?, errors? }`.
+
+### Authentication
+
+- `POST /register` — public; register a platform account (name, email, password, password_confirmation, optional phone, device_name).
+- `POST /login` — public; authenticate and return a Sanctum token.
+- `POST /logout` — authenticated; revoke the current token.
+- `POST /logout-all` — authenticated; revoke all tokens.
+- `GET /me` — authenticated profile.
+- `PATCH /profile` — update name, username, or phone.
+- `PUT /profile/password` — change password using current_password and confirmed password.
+
+### Super Admin
+
+- `GET /admin/shops` and `GET /admin/shops/pending`
+- `GET /admin/shops/{shop}`
+- `POST /admin/shops/{shop}/approve`
+- `POST /admin/shops/{shop}/reject` — requires `reason`
+- `POST /admin/shops/{shop}/suspend`
+- `POST /admin/shops/{shop}/reactivate`
+
+### Shops and Staff
+
+- `POST /shops` — authenticated shop registration; creates a pending shop and active shop-admin membership.
+- `GET|PATCH /shops/{shop}` — active shop member for viewing; approved shop admin for updates.
+- `GET|POST /shops/{shop}/memberships`
+- `PATCH /shops/{shop}/memberships/{membership}`
+
+Membership operations require an active approved-shop context and the `shop_admin` role. Roles are `shop_admin` or `technician`.
+
+### Devices
+
+- `GET|POST /shops/{shop}/devices`
+- `GET|PATCH|DELETE /shops/{shop}/devices/{device}`
+
+All device operations require approved-shop staff membership. Device IDs are isolated to the requested shop.
+
+### Repair Orders
+
+- `GET|POST /shops/{shop}/repair-orders`
+- `GET|PATCH /shops/{shop}/repair-orders/{repairOrder}`
+- `POST /shops/{shop}/repair-orders/{repairOrder}/status` — requires `status`; optional `notes`.
+- `GET /repairs/history` — authenticated registered customer's repair history.
+- `GET /tracking/{trackingCode}` — public read-only guest tracking.
+
+Repair status transitions are linear: `received -> inspecting -> waiting_for_parts/repairing -> repaired -> ready_for_pickup -> delivered`. Delivered orders cannot reopen.
+
+### Warranties
+
+- `POST /shops/{shop}/repair-orders/{repairOrder}/warranties`
+- `PATCH /shops/{shop}/repair-orders/{repairOrder}/warranty`
+
+Warranty creation requires a shop staff member. Modifying a warranty requires an approved shop admin. Request fields are `duration_days`, `start_date`, and optional `terms`.
+
+### Reviews
+
+- `POST /repair-orders/{repairOrder}/reviews` — authenticated customer, delivered order only; `rating` is 1–5 and `comment` is optional.
+- `GET /reviews` — current customer's reviews.
+
+### Notifications
+
+- `GET /notifications`
+- `GET /notifications/{notification}`
+- `POST /notifications/{notification}/read`
+- `POST /notifications/read-all`
+
+Notification ownership is enforced for all detail and read operations.

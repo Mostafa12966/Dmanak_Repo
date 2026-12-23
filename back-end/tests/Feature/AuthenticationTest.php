@@ -174,9 +174,11 @@ class AuthenticationTest extends TestCase
 
     public function test_inactive_user_cannot_login_when_schema_supports_is_active(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->boolean('is_active')->default(true);
-        });
+        if (! Schema::hasColumn('users', 'is_active')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->boolean('is_active')->default(true);
+            });
+        }
 
         $user = User::factory()->create([
             'email' => 'inactive@example.com',

@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Middleware\EnsureShopContext;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -24,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'super-admin' => EnsureSuperAdmin::class,
+            'shop-context' => EnsureShopContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -99,6 +102,21 @@ return Application::configure(basePath: dirname(__DIR__))
             return ApiResponse::error(
                 'The requested HTTP method is not allowed.',
                 405,
+            );
+        });
+
+        $exceptions->render(function (HttpException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $message = $exception->getStatusCode() === 404
+                ? 'The requested resource was not found.'
+                : ($exception->getMessage() ?: 'The request could not be completed.');
+
+            return ApiResponse::error(
+                $message,
+                $exception->getStatusCode(),
             );
         });
     })->create();

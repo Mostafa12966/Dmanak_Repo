@@ -24,6 +24,12 @@ class RegisterRequest extends FormRequest
                 'email' => mb_strtolower(trim((string) $this->input('email'))),
             ]);
         }
+
+        if ($this->has('username')) {
+            $this->merge([
+                'username' => trim((string) $this->input('username')),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -31,6 +37,8 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'username' => ['sometimes', 'string', 'max:50', 'unique:users,username'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
             'device_name' => ['nullable', 'string', 'max:255'],
         ];
