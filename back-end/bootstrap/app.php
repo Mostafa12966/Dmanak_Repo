@@ -119,4 +119,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 $exception->getStatusCode(),
             );
         });
+
+        $exceptions->render(function (Throwable $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'An unexpected error occurred.',
+                500,
+            );
+        });
     })->create();

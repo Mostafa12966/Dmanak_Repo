@@ -1,0 +1,126 @@
+{
+  "info": {
+    "name": "Dmanak API v1",
+    "description": "Complete collection for the registered Laravel API v1 routes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:8000"},
+    {"key": "token", "value": ""},
+    {"key": "shop_id", "value": ""},
+    {"key": "user_id", "value": ""},
+    {"key": "device_id", "value": ""},
+    {"key": "repair_order_id", "value": ""},
+    {"key": "membership_id", "value": ""},
+    {"key": "notification_id", "value": ""},
+    {"key": "tracking_code", "value": ""}
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Response is JSON\", function () {",
+          "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+          "});",
+          "pm.test(\"Response has Dmanak envelope\", function () {",
+          "  const json = pm.response.json();",
+          "  pm.expect(json).to.have.property(\"success\");",
+          "  pm.expect(json).to.have.property(\"message\");",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {"name":"Register","request":{"auth":{"type":"noauth"},"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/register","body":{"mode":"raw","raw":"{\n  \"name\": \"Test Customer\",\n  \"username\": \"test_customer\",\n  \"email\": \"customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"device_name\": \"React app\"\n}"}},"response":[]},
+        {"name":"Login","event":[{"listen":"test","script":{"exec":["pm.test(\"Status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 422]); });","const json=pm.response.json(); if (json.data && json.data.token) pm.collectionVariables.set(\"token\", json.data.token);"]}}],"request":{"auth":{"type":"noauth"},"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/login","body":{"mode":"raw","raw":"{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\",\n  \"device_name\": \"React app\"\n}"}},"response":[]},
+        {"name":"Me","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/me"},"response":[]},
+        {"name":"Logout","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/logout"},"response":[]},
+        {"name":"Logout From All Devices","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/logout-all"},"response":[]},
+        {"name":"Update Profile","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/profile","body":{"mode":"raw","raw":"{\n  \"name\": \"Updated Customer\",\n  \"username\": \"updated_customer\",\n  \"phone\": \"01098765432\"\n}"}},"response":[]},
+        {"name":"Change Password","request":{"method":"PUT","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/profile/password","body":{"mode":"raw","raw":"{\n  \"current_password\": \"password123\",\n  \"password\": \"new-password123\",\n  \"password_confirmation\": \"new-password123\"\n}"}},"response":[]}
+      ]
+    },
+    {
+      "name":"Super Admin",
+      "description":"Requires is_super_admin=true.",
+      "item":[
+        {"name":"Dashboard","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/dashboard"},"response":[]},
+        {"name":"List Shops","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":{"raw":"{{base_url}}/api/v1/admin/shops?status=pending&per_page=15","host":["{{base_url}}"],"path":["api","v1","admin","shops"],"query":[{"key":"status","value":"pending"},{"key":"per_page","value":"15"}]}},"response":[]},
+        {"name":"Pending Shops","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/pending?per_page=15"},"response":[]},
+        {"name":"Shop Detail","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/{{shop_id}}"},"response":[]},
+        {"name":"Approve Shop","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/{{shop_id}}/approve"},"response":[]},
+        {"name":"Reject Shop","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/{{shop_id}}/reject","body":{"mode":"raw","raw":"{\n  \"reason\": \"Incomplete documentation\"\n}"}},"response":[]},
+        {"name":"Suspend Shop","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/{{shop_id}}/suspend"},"response":[]},
+        {"name":"Reactivate Shop","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/admin/shops/{{shop_id}}/reactivate"},"response":[]}
+      ]
+    },
+    {
+      "name":"Shops","item":[
+        {"name":"Register Shop","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops","body":{"mode":"raw","raw":"{\n  \"name\": \"Dmanak Repair Shop\",\n  \"phone\": \"01012345678\",\n  \"email\": \"shop@example.com\",\n  \"address\": \"1 Main Street\"\n}"}},"response":[]},
+        {"name":"Shop Detail","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}"},"response":[]},
+        {"name":"Update Shop","description":"Requires active shop administrator.","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}","body":{"mode":"raw","raw":"{\n  \"name\": \"Updated Repair Shop\",\n  \"phone\": \"01098765432\",\n  \"address\": \"2 Main Street\"\n}"}},"response":[]}
+      ]
+    },
+    {
+      "name":"Memberships","item":[
+        {"name":"List Memberships","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/memberships?per_page=15"},"response":[]},
+        {"name":"Create Membership","description":"Requires shop_admin.","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/memberships","body":{"mode":"raw","raw":"{\n  \"user_id\": {{user_id}},\n  \"role\": \"technician\",\n  \"is_active\": true\n}"}},"response":[]},
+        {"name":"Update Membership","description":"Requires shop_admin.","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/memberships/{{membership_id}}","body":{"mode":"raw","raw":"{\n  \"role\": \"technician\",\n  \"is_active\": true\n}"}},"response":[]}
+      ]
+    },
+    {
+      "name":"Devices","item":[
+        {"name":"List Devices","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/devices?search=&per_page=15"},"response":[]},
+        {"name":"Create Device","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/devices","body":{"mode":"raw","raw":"{\n  \"device_type\": \"Laptop\",\n  \"brand\": \"Dell\",\n  \"model\": \"XPS 15\",\n  \"serial_number\": \"SN-123456\"\n}"}},"response":[]},
+        {"name":"Device Detail","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/devices/{{device_id}}"},"response":[]},
+        {"name":"Update Device","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/devices/{{device_id}}","body":{"mode":"raw","raw":"{\n  \"brand\": \"Dell\",\n  \"model\": \"XPS 15 2026\",\n  \"serial_number\": \"SN-123456\"\n}"}},"response":[]},
+        {"name":"Delete Device","request":{"method":"DELETE","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/devices/{{device_id}}"},"response":[]}
+      ]
+    },
+    {
+      "name":"Repair Orders","item":[
+        {"name":"List Repair Orders","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders?per_page=15"},"response":[]},
+        {"name":"Create Repair Order","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders","body":{"mode":"raw","raw":"{\n  \"device_id\": {{device_id}},\n  \"customer_id\": null,\n  \"technician_membership_id\": null,\n  \"submitter_name\": \"Guest Customer\",\n  \"submitter_phone\": \"01012345678\",\n  \"submitter_email\": \"guest@example.com\",\n  \"problem\": \"The device does not start\"\n}"}},"response":[]},
+        {"name":"Repair Order Detail","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders/{{repair_order_id}}"},"response":[]},
+        {"name":"Update Repair Order","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders/{{repair_order_id}}","body":{"mode":"raw","raw":"{\n  \"submitter_name\": \"Updated Customer\",\n  \"submitter_phone\": \"01098765432\",\n  \"problem\": \"Updated problem description\",\n  \"technician_membership_id\": null\n}"}},"response":[]},
+        {"name":"Update Status","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders/{{repair_order_id}}/status","body":{"mode":"raw","raw":"{\n  \"status\": \"inspecting\",\n  \"notes\": \"Initial inspection started\"\n}"}},"response":[]},
+        {"name":"Customer Repair History","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/repairs/history?per_page=15"},"response":[]}
+      ]
+    },
+    {
+      "name":"Public Tracking","item":[
+        {"name":"Track Repair","request":{"auth":{"type":"noauth"},"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/tracking/{{tracking_code}}"},"response":[]}
+      ]
+    },
+    {
+      "name":"Warranties","item":[
+        {"name":"Create Warranty","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders/{{repair_order_id}}/warranties","body":{"mode":"raw","raw":"{\n  \"duration_days\": 365,\n  \"start_date\": \"2026-12-23\",\n  \"terms\": \"Parts and labor coverage\"\n}"}},"response":[]},
+        {"name":"Update Warranty","description":"Requires shop_admin.","request":{"method":"PATCH","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/shops/{{shop_id}}/repair-orders/{{repair_order_id}}/warranty","body":{"mode":"raw","raw":"{\n  \"duration_days\": 730,\n  \"terms\": \"Extended parts and labor coverage\"\n}"}},"response":[]}
+      ]
+    },
+    {
+      "name":"Reviews","item":[
+        {"name":"Create Review","description":"Only the customer assigned to the delivered repair order.","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/api/v1/repair-orders/{{repair_order_id}}/reviews","body":{"mode":"raw","raw":"{\n  \"rating\": 5,\n  \"comment\": \"Excellent repair service\"\n}"}},"response":[]},
+        {"name":"List My Reviews","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/reviews?per_page=15"},"response":[]}
+      ]
+    },
+    {
+      "name":"Notifications","item":[
+        {"name":"List Notifications","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/notifications?per_page=15"},"response":[]},
+        {"name":"Notification Detail","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/notifications/{{notification_id}}"},"response":[]},
+        {"name":"Mark Notification Read","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/notifications/{{notification_id}}/read"},"response":[]},
+        {"name":"Mark All Notifications Read","request":{"method":"POST","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}/api/v1/notifications/read-all"},"response":[]}
+      ]
+    }
+  ]
+}

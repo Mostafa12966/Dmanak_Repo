@@ -1,0 +1,105 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Dmanak API",
+    "version": "1.0.0",
+    "description": "Laravel Sanctum API for the Dmanak multi-tenant repair management system."
+  },
+  "servers": [
+    {"url": "http://localhost:8000", "description": "Local Laravel server"}
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum"
+      }
+    },
+    "schemas": {
+      "ApiEnvelope": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": {"type": "boolean"},
+          "message": {"type": "string"},
+          "data": {"type": "object"},
+          "errors": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {"description": "Authentication required", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiEnvelope"}}}},
+      "Forbidden": {"description": "Insufficient role or blocked shop/membership", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiEnvelope"}}}},
+      "NotFound": {"description": "Resource not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiEnvelope"}}}},
+      "Validation": {"description": "Invalid request or state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiEnvelope"}}}}
+    }
+  },
+  "paths": {
+    "/api/v1/register": {"post": {"tags": ["Authentication"], "security": [], "responses": {"201": {"description": "Registration successful"}, "422": {"$ref": "#/components/responses/Validation"}, "429": {"description": "Rate limited"}}}},
+    "/api/v1/login": {"post": {"tags": ["Authentication"], "security": [], "responses": {"200": {"description": "Login successful"}, "422": {"$ref": "#/components/responses/Validation"}, "429": {"description": "Rate limited"}}}},
+    "/api/v1/logout": {"post": {"tags": ["Authentication"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Current token revoked"}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
+    "/api/v1/logout-all": {"post": {"tags": ["Authentication"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "All tokens revoked"}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
+    "/api/v1/me": {"get": {"tags": ["Authentication"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Authenticated user"}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
+    "/api/v1/profile": {"patch": {"tags": ["Authentication"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Profile updated"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/profile/password": {"put": {"tags": ["Authentication"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Password changed"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/shops": {"post": {"tags": ["Shops"], "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Shop registration submitted"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/shops/{shop}": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Shops"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Shop"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}}},
+      "patch": {"tags": ["Shops"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Shop updated"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/admin/dashboard": {"get": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Dashboard"}, "403": {"$ref": "#/components/responses/Forbidden"}}}},
+    "/api/v1/admin/shops": {"get": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Shop collection"}}}},
+    "/api/v1/admin/shops/pending": {"get": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Pending shop collection"}}}},
+    "/api/v1/admin/shops/{shop}": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Shop"}, "404": {"$ref": "#/components/responses/NotFound"}}}
+    },
+    "/api/v1/admin/shops/{shop}/approve": {"post": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Shop approved"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/admin/shops/{shop}/reject": {"post": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Shop rejected"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/admin/shops/{shop}/suspend": {"post": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Shop suspended"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/admin/shops/{shop}/reactivate": {"post": {"tags": ["Super Admin"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Shop reactivated"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/shops/{shop}/memberships": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Memberships"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Membership collection"}}},
+      "post": {"tags": ["Memberships"], "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Membership created"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/memberships/{membership}": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "membership", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "patch": {"tags": ["Memberships"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Membership updated"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/devices": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Devices"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Device collection"}}},
+      "post": {"tags": ["Devices"], "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Device created"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/devices/{device}": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "device", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Devices"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Device and repair history"}, "404": {"$ref": "#/components/responses/NotFound"}}},
+      "patch": {"tags": ["Devices"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Device updated"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/Validation"}}},
+      "delete": {"tags": ["Devices"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Device deleted"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/repair-orders": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Repair order collection"}}},
+      "post": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Repair order created"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/repair-orders/{repairOrder}": {
+      "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "repairOrder", "in": "path", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Repair order"}, "404": {"$ref": "#/components/responses/NotFound"}}},
+      "patch": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Repair order updated"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/Validation"}}}
+    },
+    "/api/v1/shops/{shop}/repair-orders/{repairOrder}/status": {"post": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "repairOrder", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Status updated"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/shops/{shop}/repair-orders/{repairOrder}/warranties": {"post": {"tags": ["Warranties"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "repairOrder", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"201": {"description": "Warranty issued"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/shops/{shop}/repair-orders/{repairOrder}/warranty": {"patch": {"tags": ["Warranties"], "security": [{"bearerAuth": []}], "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "repairOrder", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Warranty updated"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/tracking/{trackingCode}": {"get": {"tags": ["Public Tracking"], "security": [], "parameters": [{"name": "trackingCode", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "Public repair tracking"}, "404": {"$ref": "#/components/responses/NotFound"}}}},
+    "/api/v1/repairs/history": {"get": {"tags": ["Repair Orders"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Customer repair history"}}}},
+    "/api/v1/repair-orders/{repairOrder}/reviews": {"post": {"tags": ["Reviews"], "security": [{"bearerAuth": []}], "parameters": [{"name": "repairOrder", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"201": {"description": "Review submitted"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/Validation"}}}},
+    "/api/v1/reviews": {"get": {"tags": ["Reviews"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Customer review collection"}}}},
+    "/api/v1/notifications": {"get": {"tags": ["Notifications"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Notification collection"}}}},
+    "/api/v1/notifications/{notification}": {"get": {"tags": ["Notifications"], "security": [{"bearerAuth": []}], "parameters": [{"name": "notification", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Notification"}, "404": {"$ref": "#/components/responses/NotFound"}}}},
+    "/api/v1/notifications/{notification}/read": {"post": {"tags": ["Notifications"], "security": [{"bearerAuth": []}], "parameters": [{"name": "notification", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Notification marked read"}, "404": {"$ref": "#/components/responses/NotFound"}}}},
+    "/api/v1/notifications/read-all": {"post": {"tags": ["Notifications"], "security": [{"bearerAuth": []}], "responses": {"200": {"description": "All notifications marked read"}}}}
+  }
+}
