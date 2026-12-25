@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Resources\MembershipResource;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\Auth\AuthService;
@@ -57,8 +58,15 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+        $memberships = $user->activeShopMemberships()->with('shop')->latest()->get();
+        $applications = $user->shopMemberships()->with('shop')->latest()->get()
+            ->filter(fn ($membership) => ! $membership->is_active);
+
         return ApiResponse::success('Authenticated user retrieved successfully.', [
-            'user' => (new UserResource($request->user()))->resolve($request),
+            'user' => (new UserResource($user))->resolve($request),
+            'memberships' => MembershipResource::collection($memberships)->resolve($request),
+            'applications' => MembershipResource::collection($applications)->resolve($request),
         ]);
     }
 }

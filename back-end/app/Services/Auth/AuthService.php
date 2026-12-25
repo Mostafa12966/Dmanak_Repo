@@ -49,7 +49,7 @@ class AuthService
             ! Hash::check($credentials['password'], $user->password)
         ) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => ['Invalid email or password.'],
             ]);
         }
 
@@ -58,7 +58,7 @@ class AuthService
             && ! (bool) $user->is_active
         ) {
             throw ValidationException::withMessages([
-                'email' => ['This account is inactive.'],
+                'email' => ['Your account is currently unavailable. This account is inactive.'],
             ]);
         }
 

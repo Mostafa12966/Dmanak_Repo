@@ -3,9 +3,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import AuthLayout from "../components/AuthLayout";
+import ErrorMessage, { getApiError, getApiFieldErrors } from "../components/ErrorMessage";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const auth = useAuth();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [form, setForm] = useState({
     email: "",
@@ -19,13 +25,48 @@ function Login() {
       ...previous,
       [name]: value
     }));
+    setFieldErrors((previous) => ({ ...previous, [name]: undefined }));
+    setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-
-    // TODO: Replace demo navigation with the login API.
-    navigate("/customer");
+    setBusy(true);
+    setError("");
+    setFieldErrors({});
+    if (!form.email.trim()) {
+      setFieldErrors({ email: ["Email is required."] });
+      setBusy(false);
+      return;
+    }
+    if (!form.password) {
+      setFieldErrors({ password: ["Password is required."] });
+      setBusy(false);
+      return;
+    }
+    try {
+      const data = await auth.login(form);
+      if (data.user.is_super_admin) {
+        navigate("/admin");
+      } else if (data.applications?.length) {
+        navigate(`/shop-application/${data.applications[0].shop_id}`);
+      } else if (data.memberships?.length) {
+        const membership = data.memberships[0];
+        if (membership.role === "technician") {
+          navigate(`/shop/${membership.shop_id}/technician`);
+        } else {
+          navigate(`/shop/${membership.shop_id}`);
+        }
+      } else {
+        navigate("/customer");
+      }
+    } catch (requestError) {
+      setFieldErrors(getApiFieldErrors(requestError));
+      setError(getApiError(requestError));
+      setForm((previous) => ({ ...previous, password: "" }));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -47,6 +88,7 @@ function Login() {
             placeholder="Enter your email"
             required
           />
+          {fieldErrors.email && <span className="field-error">{fieldErrors.email[0]}</span>}
 
           <label htmlFor="password">Password</label>
 
@@ -59,15 +101,21 @@ function Login() {
             placeholder="Enter your password"
             required
           />
+          {fieldErrors.password && <span className="field-error">{fieldErrors.password[0]}</span>}
 
-          <button className="primary-button full-width">
-            Login
+          <ErrorMessage error={error} />
+
+          <button className="primary-button full-width" disabled={busy}>
+            {busy ? "Signing in..." : "Login"}
           </button>
         </form>
 
         <p className="auth-footer">
           Don't have an account?{" "}
           <Link to="/register">Sign Up</Link>
+        </p>
+        <p className="auth-footer">
+          <Link to="/register-shop">Register a repair shop</Link>
         </p>
       </div>
     </AuthLayout>

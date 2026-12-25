@@ -42,6 +42,10 @@ class RepairOrderController extends Controller
     {
         $this->assertStaff($request, $shop);
         $query = $shop->repairOrders()->with(['device', 'technicianMembership.user', 'customer']);
+        $membership = $request->attributes->get('shop_membership');
+        if ($membership?->role === MembershipRole::Technician) {
+            $query->where('technician_membership_id', $membership->id);
+        }
         if ($request->filled('status')) {
             $query->where('current_status', $request->string('status'));
         }
@@ -68,6 +72,8 @@ class RepairOrderController extends Controller
     public function store(Request $request, Shop $shop): JsonResponse
     {
         $this->assertStaff($request, $shop);
+        $membership = $request->attributes->get('shop_membership');
+        abort_unless($membership?->isAdmin(), 403, 'Only Shop Admins can create repair orders.');
         $data = $request->validate([
             'device_id' => ['required', 'integer', 'exists:devices,id'],
             'customer_id' => ['nullable', 'integer', 'exists:users,id'],
@@ -120,6 +126,10 @@ class RepairOrderController extends Controller
     {
         $this->assertStaff($request, $shop);
         abort_unless($repairOrder->shop_id === $shop->id, 404);
+        $membership = $request->attributes->get('shop_membership');
+        if ($membership?->role === MembershipRole::Technician) {
+            abort_unless($repairOrder->technician_membership_id === $membership->id, 403, 'This repair order is not assigned to you.');
+        }
         $repairOrder->load(['device', 'customer', 'technicianMembership.user', 'statusHistory.changedByMembership.user', 'warranty', 'review']);
 
         return ApiResponse::success('Repair order retrieved successfully.', ['repair_order' => (new RepairOrderResource($repairOrder))->resolve($request)]);
@@ -128,6 +138,8 @@ class RepairOrderController extends Controller
     public function update(Request $request, Shop $shop, RepairOrder $repairOrder): JsonResponse
     {
         $this->assertStaff($request, $shop);
+        $membership = $request->attributes->get('shop_membership');
+        abort_unless($membership?->isAdmin(), 403, 'Only Shop Admins can edit repair orders.');
         abort_unless($repairOrder->shop_id === $shop->id, 404);
         $data = $request->validate([
             'submitter_name' => ['sometimes', 'string', 'max:150'],
@@ -159,6 +171,13 @@ class RepairOrderController extends Controller
         $status = RepairStatus::tryFrom($data['status']);
         abort_unless($status, 422, 'Invalid repair status.');
         $membership = $request->attributes->get('shop_membership');
+        if ($membership?->role === MembershipRole::Technician) {
+            abort_unless(
+                $repairOrder->technician_membership_id === $membership->id,
+                403,
+                'This repair order is not assigned to you.'
+            );
+        }
 
         DB::transaction(function () use ($repairOrder, $membership, $status, $data, $transitions) {
             $repairOrder = RepairOrder::whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
@@ -205,7 +224,7 @@ class RepairOrderController extends Controller
     public function customerHistory(Request $request): JsonResponse
     {
         $perPage = max(1, min((int) $request->input('per_page', 15), 100));
-        $orders = $request->user()->customerRepairOrders()->with(['device', 'shop', 'statusHistory'])->latest()->paginate($perPage);
+        $orders = $request->user()->customerRepairOrders()->with(['device', 'shop', 'statusHistory', 'warranty', 'review'])->latest()->paginate($perPage);
 
         return ApiResponse::success('Customer repair history retrieved successfully.', [
             'repair_orders' => RepairOrderResource::collection($orders->items()),

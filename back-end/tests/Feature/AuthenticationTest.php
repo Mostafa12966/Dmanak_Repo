@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipRole;
+use App\Enums\ShopStatus;
+use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -193,7 +196,7 @@ class AuthenticationTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email'])
             ->assertJsonFragment([
-                'This account is inactive.',
+                'Your account is currently unavailable. This account is inactive.',
             ]);
     }
 
@@ -227,6 +230,30 @@ class AuthenticationTest extends TestCase
                     ],
                 ],
             ]);
+    }
+
+    public function test_me_endpoint_includes_active_multi_shop_memberships(): void
+    {
+        $user = User::factory()->create();
+        $shop = Shop::create([
+            'name' => 'Test Shop',
+            'phone' => '01012345678',
+            'address' => 'Test Address',
+            'status' => ShopStatus::Approved,
+        ]);
+        $shop->memberships()->create([
+            'user_id' => $user->id,
+            'role' => MembershipRole::ShopAdmin,
+            'is_active' => true,
+            'joined_at' => now(),
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.memberships.0.shop_id', $shop->id)
+            ->assertJsonPath('data.memberships.0.role', 'shop_admin')
+            ->assertJsonPath('data.memberships.0.shop.status', 'approved');
     }
 
     public function test_unauthenticated_user_cannot_access_me_endpoint(): void

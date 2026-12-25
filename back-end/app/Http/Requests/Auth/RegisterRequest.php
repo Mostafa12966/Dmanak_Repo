@@ -48,9 +48,11 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name.required' => 'Name is required.',
+            'name.min' => 'Name must be at least 3 characters.',
             'email.required' => 'Email is required.',
             'email.email' => 'Please provide a valid email address.',
             'email.unique' => 'This email is already registered.',
+            'username.unique' => 'This username is already taken.',
             'password.required' => 'Password is required.',
             'password.min' => 'Password must be at least 8 characters.',
             'password.confirmed' => 'Password confirmation does not match.',

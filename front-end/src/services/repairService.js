@@ -1,33 +1,11 @@
 import api from "./api";
 
 export const repairService = {
-  getAll: async () => {
-    const response = await api.get("/repairs");
-
-    return response.data;
-  },
-
-  getById: async (id) => {
-    const response = await api.get(`/repairs/${id}`);
-
-    return response.data;
-  },
-
-  create: async (data) => {
-    const response = await api.post("/repairs", data);
-
-    return response.data;
-  },
-
-  update: async (id, data) => {
-    const response = await api.patch(`/repairs/${id}`, data);
-
-    return response.data;
-  },
-
-  remove: async (id) => {
-    const response = await api.delete(`/repairs/${id}`);
-
-    return response.data;
-  }
+  history: (params = {}) => api.get("/repairs/history", { params }),
+  track: (trackingCode) => api.get(`/tracking/${encodeURIComponent(trackingCode)}`),
+  list: (shopId, params = {}) => api.get(`/shops/${shopId}/repair-orders`, { params }),
+  get: (shopId, repairOrderId) => api.get(`/shops/${shopId}/repair-orders/${repairOrderId}`),
+  create: (shopId, data) => api.post(`/shops/${shopId}/repair-orders`, data),
+  update: (shopId, repairOrderId, data) => api.patch(`/shops/${shopId}/repair-orders/${repairOrderId}`, data),
+  updateStatus: (shopId, repairOrderId, data) => api.post(`/shops/${shopId}/repair-orders/${repairOrderId}/status`, data),
 };

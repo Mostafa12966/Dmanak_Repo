@@ -1,19 +1,25 @@
+import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 
 import { ShieldCheck } from "lucide-react";
 
-import { repairRequests } from "../data/mockData";
+import ErrorMessage, { getApiError } from "../components/ErrorMessage";
+import { repairService } from "../services/repairService";
 
 function ReceiptWarranty() {
   const { id } = useParams();
-
-  const request = repairRequests.find(
-    (item) => String(item.id) === id
-  );
-
-  if (!request) {
-    return <p>Receipt not found.</p>;
-  }
+  const [request, setRequest] = useState(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    repairService.track(id)
+      .then(({ data: response }) => setRequest(response.data.repair_order))
+      .catch((requestError) => setError(getApiError(requestError)))
+      .finally(() => setBusy(false));
+  }, [id]);
+  if (busy) return <div className="loading-state">Loading receipt...</div>;
+  if (error) return <ErrorMessage error={error} />;
+  if (!request) return <div className="empty-state">Receipt not found.</div>;
 
   return (
     <div className="receipt-layout">
@@ -22,27 +28,27 @@ function ReceiptWarranty() {
 
         <div className="receipt-row">
           <span>Ticket Number</span>
-          <strong>#{request.id}</strong>
+          <strong>#{request.tracking_code}</strong>
         </div>
 
         <div className="receipt-row">
           <span>Customer</span>
-          <strong>{request.customer}</strong>
+          <strong>{request.submitter_name}</strong>
         </div>
 
         <div className="receipt-row">
           <span>Device</span>
-          <strong>{request.device}</strong>
+          <strong>{request.device?.brand} {request.device?.model}</strong>
         </div>
 
         <div className="receipt-row">
           <span>Service</span>
-          <strong>{request.issue}</strong>
+          <strong>{request.problem || "-"}</strong>
         </div>
 
         <div className="receipt-row">
-          <span>Total Cost</span>
-          <strong>{request.cost} EGP</strong>
+          <span>Status</span>
+          <strong>{request.current_status?.replaceAll("_", " ")}</strong>
         </div>
 
         <button
@@ -59,10 +65,11 @@ function ReceiptWarranty() {
 
         <h2>Warranty</h2>
 
-        <p>
-          Warranty information will appear here
-          when available from the backend.
-        </p>
+        {request.warranty ? (
+          <p>Valid until {request.warranty.end_date}. {request.warranty.terms || ""}</p>
+        ) : (
+          <p>No warranty is attached to this repair.</p>
+        )}
       </section>
     </div>
   );

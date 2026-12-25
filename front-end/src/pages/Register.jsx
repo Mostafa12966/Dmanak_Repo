@@ -3,14 +3,22 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import AuthLayout from "../components/AuthLayout";
+import ErrorMessage, { getApiError, getApiFieldErrors } from "../components/ErrorMessage";
+import { useAuth } from "../context/AuthContext";
 
 function Register() {
   const navigate = useNavigate();
+  const auth = useAuth();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [form, setForm] = useState({
     fullName: "",
+    username: "",
     email: "",
-    password: ""
+    password: "",
+    passwordConfirmation: ""
   });
 
   const handleChange = (event) => {
@@ -20,13 +28,52 @@ function Register() {
       ...previous,
       [name]: value
     }));
+    setFieldErrors((previous) => ({ ...previous, [name]: undefined }));
+    setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-
-    // TODO: Send form values to the registration API.
-    navigate("/login");
+    setBusy(true);
+    setError("");
+    setFieldErrors({});
+    if (!form.fullName.trim()) {
+      setFieldErrors({ fullName: ["Name is required."] }); setBusy(false); return;
+    }
+    if (!form.email.trim()) {
+      setFieldErrors({ email: ["Email is required."] }); setBusy(false); return;
+    }
+    if (!form.password) {
+      setFieldErrors({ password: ["Password is required."] }); setBusy(false); return;
+    }
+    if (form.password !== form.passwordConfirmation) {
+      setFieldErrors({ passwordConfirmation: ["Passwords do not match."] });
+      setBusy(false);
+      return;
+    }
+    try {
+      await auth.register({
+        name: form.fullName,
+        username: form.username.trim() || undefined,
+        email: form.email,
+        password: form.password,
+        password_confirmation: form.passwordConfirmation,
+      });
+      navigate("/customer");
+    } catch (requestError) {
+      const backendErrors = getApiFieldErrors(requestError);
+      setFieldErrors({
+        ...backendErrors,
+        fullName: backendErrors.name,
+        passwordConfirmation: backendErrors.password_confirmation,
+        name: undefined,
+        password_confirmation: undefined,
+      });
+      setError(getApiError(requestError));
+      setForm((previous) => ({ ...previous, password: "", passwordConfirmation: "" }));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -48,6 +95,18 @@ function Register() {
             placeholder="Your full name"
             required
           />
+          {fieldErrors.fullName && <span className="field-error">{fieldErrors.fullName[0]}</span>}
+
+          <label htmlFor="username">Username (optional)</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            value={form.username}
+            onChange={handleChange}
+            placeholder="Choose a username"
+          />
+          {fieldErrors.username && <span className="field-error">{fieldErrors.username[0]}</span>}
 
           <label htmlFor="email">Email Address</label>
 
@@ -60,6 +119,7 @@ function Register() {
             placeholder="Your email"
             required
           />
+          {fieldErrors.email && <span className="field-error">{fieldErrors.email[0]}</span>}
 
           <label htmlFor="password">Password</label>
 
@@ -73,9 +133,25 @@ function Register() {
             minLength={8}
             required
           />
+          {fieldErrors.password && <span className="field-error">{fieldErrors.password[0]}</span>}
 
-          <button className="primary-button full-width">
-            Register
+          <label htmlFor="passwordConfirmation">Confirm Password</label>
+          <input
+            id="passwordConfirmation"
+            name="passwordConfirmation"
+            type="password"
+            value={form.passwordConfirmation}
+            onChange={handleChange}
+            placeholder="Confirm password"
+            minLength={8}
+            required
+          />
+          {fieldErrors.passwordConfirmation && <span className="field-error">{fieldErrors.passwordConfirmation[0]}</span>}
+
+          <ErrorMessage error={error} />
+
+          <button className="primary-button full-width" disabled={busy}>
+            {busy ? "Creating account..." : "Register"}
           </button>
         </form>
 

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Authorization\ShopAuthorizationContext;
 use App\Enums\MembershipStatus;
+use App\Enums\ShopStatus;
 use App\Models\Shop;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class EnsureShopContext
             $shop = Shop::find($shop);
         }
         abort_if(! $shop, 404, 'The requested resource was not found.');
+        abort_unless($shop->status === ShopStatus::Approved, 403, 'This shop is not approved for operations.');
 
         $membership = $request->user()
             ? $shop->memberships()->where('user_id', $request->user()->id)->first()

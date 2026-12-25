@@ -63,4 +63,9 @@ class Shop extends Model
     {
         return $this->status === ShopStatus::Approved;
     }
+
+    public function technicianInvitations(): HasMany
+    {
+        return $this->hasMany(TechnicianInvitation::class);
+    }
 }

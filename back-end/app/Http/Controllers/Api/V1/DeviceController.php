@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\MembershipRole;
 use App\Enums\ShopStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DeviceResource;
@@ -45,6 +46,7 @@ class DeviceController extends Controller
     public function store(Request $request, Shop $shop): JsonResponse
     {
         $this->assertStaff($request, $shop);
+        abort_unless($request->attributes->get('shop_membership')?->role === MembershipRole::ShopAdmin, 403, 'Only Shop Admins can manage devices.');
         $data = $request->validate([
             'device_type' => ['required', 'string', 'max:80'],
             'brand' => ['required', 'string', 'max:100'],
@@ -68,6 +70,7 @@ class DeviceController extends Controller
     public function update(Request $request, Shop $shop, Device $device): JsonResponse
     {
         $this->assertStaff($request, $shop);
+        abort_unless($request->attributes->get('shop_membership')?->role === MembershipRole::ShopAdmin, 403, 'Only Shop Admins can manage devices.');
         abort_unless($device->shop_id === $shop->id, 404);
         $data = $request->validate([
             'device_type' => ['sometimes', 'string', 'max:80'],
@@ -83,6 +86,7 @@ class DeviceController extends Controller
     public function destroy(Request $request, Shop $shop, Device $device): JsonResponse
     {
         $this->assertStaff($request, $shop);
+        abort_unless($request->attributes->get('shop_membership')?->role === MembershipRole::ShopAdmin, 403, 'Only Shop Admins can manage devices.');
         abort_unless($device->shop_id === $shop->id, 404);
         abort_if($device->repairOrders()->exists(), 422, 'A device with repair history cannot be deleted.');
         $device->delete();

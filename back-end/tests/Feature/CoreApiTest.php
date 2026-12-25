@@ -36,19 +36,22 @@ class CoreApiTest extends TestCase
 
     public function test_shop_registration_and_admin_access(): void
     {
-        $admin = User::factory()->create();
-        Sanctum::actingAs($admin);
-
-        $this->postJson('/api/v1/shops', [
+        $this->postJson('/api/v1/shops/register', [
             'name' => 'New Shop',
             'phone' => '01012345678',
             'address' => 'Street 1',
+            'owner_name' => 'Shop Owner',
+            'owner_email' => 'shop-owner@example.com',
+            'owner_username' => 'shop_owner',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
         ])->assertCreated()->assertJsonPath('data.shop.status', 'pending');
 
+        $owner = User::where('email', 'shop-owner@example.com')->firstOrFail();
         $this->assertDatabaseHas('shop_memberships', [
-            'user_id' => $admin->id,
+            'user_id' => $owner->id,
             'role' => 'shop_admin',
-            'is_active' => true,
+            'is_active' => false,
         ]);
     }
 
@@ -56,6 +59,7 @@ class CoreApiTest extends TestCase
     {
         $superAdmin = User::factory()->create(['is_super_admin' => true]);
         [$shop] = $this->approvedShopWithAdmin(User::factory()->create());
+        $shop->memberships()->where('role', 'shop_admin')->update(['is_active' => false]);
         $shop->forceFill(['status' => ShopStatus::Pending])->save();
         $shop->refresh();
         Sanctum::actingAs($superAdmin);

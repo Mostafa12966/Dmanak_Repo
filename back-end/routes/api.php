@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RepairOrderController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\ShopController;
+use App\Http\Controllers\Api\V1\TechnicianInvitationController;
 use App\Http\Controllers\Api\V1\WarrantyController;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:registration');
+    Route::post('/shops/register', [ShopController::class, 'register'])
+        ->middleware('throttle:registration');
+    Route::get('/shop-applications/{shop}/status', [ShopController::class, 'applicationStatus']);
+    Route::post('/technician-invitations/{token}/activate', [TechnicianInvitationController::class, 'activate']);
 
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
@@ -27,7 +32,6 @@ Route::prefix('v1')->group(function () {
         Route::patch('/profile', [ProfileController::class, 'update']);
         Route::put('/profile/password', [ProfileController::class, 'changePassword']);
 
-        Route::post('/shops', [ShopController::class, 'register']);
         Route::get('/repairs/history', [RepairOrderController::class, 'customerHistory']);
         Route::post('/repair-orders/{repairOrder}/reviews', [ReviewController::class, 'store']);
         Route::get('/reviews', [ReviewController::class, 'index']);
@@ -63,6 +67,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/memberships', [MembershipController::class, 'index']);
             Route::post('/memberships', [MembershipController::class, 'store']);
             Route::patch('/memberships/{membership}', [MembershipController::class, 'update']);
+            Route::post('/technicians/invitations', [TechnicianInvitationController::class, 'invite']);
 
             Route::get('/devices', [DeviceController::class, 'index']);
             Route::post('/devices', [DeviceController::class, 'store']);

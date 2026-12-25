@@ -1,35 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 
 import PageHeader from "../components/PageHeader";
 import DataTable from "../components/DataTable";
 import StatusBadge from "../components/StatusBadge";
 
-import { repairRequests } from "../data/mockData";
+import ErrorMessage, { getApiError } from "../components/ErrorMessage";
+import { repairService } from "../services/repairService";
 
 function RepairRequests() {
+  const { shopId } = useParams();
   const [search, setSearch] = useState("");
+  const [data, setData] = useState([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    repairService.list(shopId, { per_page: 100 })
+      .then(({ data: response }) => setData(response.data.repair_orders || []))
+      .catch((requestError) => setError(getApiError(requestError)))
+      .finally(() => setBusy(false));
+  }, [shopId]);
 
-  const filteredRequests = repairRequests.filter((request) => {
+  const filteredRequests = data.filter((request) => {
     const keyword = search.toLowerCase();
-
     return (
-      request.customer.toLowerCase().includes(keyword) ||
-      request.device.toLowerCase().includes(keyword)
+      (request.submitter_name || "").toLowerCase().includes(keyword) ||
+      `${request.device?.brand || ""} ${request.device?.model || ""}`.toLowerCase().includes(keyword)
     );
   });
 
   const columns = [
     { key: "id", label: "#" },
-    { key: "customer", label: "Customer" },
-    { key: "device", label: "Device" },
+    { key: "submitter_name", label: "Customer" },
+    { key: "device", label: "Device", render: (value) => `${value?.brand || ""} ${value?.model || ""}`.trim() || "-" },
     {
-      key: "status",
+      key: "current_status",
       label: "Status",
       render: (value) => <StatusBadge status={value} />
     },
-    { key: "date", label: "Date" }
+    { key: "created_at", label: "Date", render: (value) => value ? new Date(value).toLocaleDateString() : "-" }
   ];
 
   return (
@@ -43,16 +53,12 @@ function RepairRequests() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-
-      <DataTable
-        columns={columns}
-        data={filteredRequests}
-        renderActions={(request) => (
-          <Link to={`/admin/requests/${request.id}`}>
-            View
-          </Link>
-        )}
-      />
+      <ErrorMessage error={error} />
+      {busy ? <div className="loading-state">Loading repair requests...</div> :
+        filteredRequests.length === 0 ? <div className="empty-state">No repair requests found.</div> :
+          <DataTable columns={columns} data={filteredRequests} renderActions={(request) => (
+            <Link to={`/shop/${shopId}/requests/${request.id}`}>View</Link>
+          )} />}
     </section>
   );
 }
