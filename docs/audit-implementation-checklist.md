@@ -5,7 +5,7 @@
 - [x] Inspect frontend structure, routing, components, styling, and existing API services.
 - [x] Inspect OpenAPI, Postman collection, endpoint inventory, and React integration guide.
 - [x] Compare backend capabilities with the frontend.
-- [x] Verify the 41-route API surface and 13-migration baseline.
+- [x] Verify the 50-route API surface and 13-migration baseline.
 
 ## Phase 2 - Backend Verification
 - [x] Run route verification.
@@ -14,6 +14,7 @@
 - [ ] Run live MySQL migration/status checks because local MySQL is unavailable.
 - [x] Preserve existing schema and migration files.
 - [x] Add active shop memberships to `/api/v1/me` for multi-shop frontend navigation.
+- [x] Demo seeder: approved shop, pending application, staff, customer, devices, orders, warranty, review, notification.
 
 ## Phase 3 - Frontend
 - [x] Replace demo login/register navigation with Sanctum API calls.
@@ -23,14 +24,15 @@
 - [x] Add customer history, notification, and review workflows.
 - [x] Add shop device, repair, status, warranty, and membership views.
 - [x] Add super-admin shop listing and lifecycle actions.
+- [x] Add shop profile update UI (shop workspace, profile tab).
+- [x] Add staff membership creation UI (shop workspace, staff tab; by registered user ID, because there is no user-discovery endpoint).
 - [ ] Add profile/password settings UI.
-- [ ] Add shop profile update UI.
-- [ ] Add staff membership creation UI; no user-discovery endpoint exists.
 
 ## Phase 4 - Quality
-- [ ] Resolve frontend lint warnings.
+- [ ] Resolve frontend lint warnings (0 errors, 14 warnings: React hooks and fast-refresh hints).
 - [x] Production build.
 - [ ] Browser integration smoke test against a running backend.
+- [x] Every page renders in a server-side smoke test (catches the class of bug where a page throws on first render).
 
 ## Phase 5 - Deployment
 - [ ] Configure production secrets and database.
@@ -48,26 +50,8 @@
 - `POST /api/v1/technician-invitations/{token}/activate` creates the technician account and active technician membership.
 - `/api/v1/me` returns `memberships` for active roles and `applications` for pending or inactive shop memberships.
 
-## Super Admin Bootstrap
+## Still open (product decisions, not bugs)
 
-Run:
-
-```powershell
-cd back-end
-php artisan dmanak:bootstrap-super-admin admin@example.com --name="Super Admin"
-```
-
-The command prompts securely for a password when `--password` is omitted. It refuses to create or promote another account after a Super Admin already exists.
-
-## Database Change
-
-A new migration, `2026_12_25_000001_create_technician_invitations_table`, was created because secure technician activation required a stored token hash, expiration, acceptance, and revocation state. Normal `php artisan migrate --force` was used. No `migrate:fresh`, `db:wipe`, truncate, or schema rewrite was performed.
-
-## Unsupported Backend Capabilities
-
-- No customer-list endpoint exists for a shop. The customer page derives a unique submitter list from `GET /api/v1/shops/{shop}/repair-orders`, but it cannot return registered-customer-only records or edit customer records.
-- No shop technician dashboard endpoint exists. The technician page uses `GET /api/v1/shops/{shop}/memberships` filtered to the `technician` role.
-- No standalone warranty-list endpoint exists. The warranty page derives warranties from `GET /api/v1/shops/{shop}/repair-orders` by inspecting each repair order's `warranty` resource.
-- No receipt-cost or receipt-invoice endpoint exists. The receipt page uses tracking data and the attached warranty, and intentionally does not invent a cost.
-- No customer delete/update endpoint or super-admin user-management endpoint exists.
-- No approval/rejection workflow exists on individual repair orders. The existing backend exposes only repair status transitions at `POST /api/v1/shops/{shop}/repair-orders/{repairOrder}/status`.
+- No money anywhere: no price, deposit, invoice or warranty cost. The team has to decide the model first.
+- No uploads for device photos or signed receipts.
+- Lists request `per_page=100` with no pagination controls in the UI.
