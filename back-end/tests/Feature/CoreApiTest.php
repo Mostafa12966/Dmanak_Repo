@@ -241,11 +241,11 @@ class CoreApiTest extends TestCase
 
         $this->putJson('/api/v1/profile/password', [
             'current_password' => 'old-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'new-password1',
+            'password_confirmation' => 'new-password1',
         ])->assertOk();
 
-        $this->assertTrue(password_verify('new-password', $user->fresh()->password));
+        $this->assertTrue(password_verify('new-password1', $user->fresh()->password));
     }
 
     public function test_warranty_creation_and_admin_only_modification(): void

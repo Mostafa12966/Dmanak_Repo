@@ -17,7 +17,7 @@ class ShopResource extends JsonResource
             'address' => $this->address,
             'status' => $this->status?->value ?? $this->status,
             'rejection_reason' => $this->rejection_reason,
-            'reviewed_by' => $this->reviewed_by,
+            // reviewed_by is an internal user id: kept out of the payload.
             'reviewed_at' => $this->reviewed_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

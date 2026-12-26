@@ -6,6 +6,7 @@ use App\Enums\MembershipRole;
 use App\Enums\ShopStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ShopRegistrationRequest;
+use App\Http\Resources\PublicShopApplicationResource;
 use App\Http\Resources\ShopResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Shop;
@@ -93,8 +94,11 @@ class ShopController extends Controller
 
     public function applicationStatus(Request $request, Shop $shop): JsonResponse
     {
+        // Public and keyed by a guessable id: return only what the applicant
+        // needs to read their own decision, never the shop's contact details
+        // or the reviewing admin's id.
         return ApiResponse::success('Shop application status retrieved successfully.', [
-            'shop' => (new ShopResource($shop))->resolve($request),
+            'shop' => (new PublicShopApplicationResource($shop))->resolve($request),
         ]);
     }
 

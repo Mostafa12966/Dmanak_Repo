@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class ShopRegistrationRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class ShopRegistrationRequest extends FormRequest
             'owner_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'owner_username' => ['sometimes', 'string', 'max:50', 'unique:users,username'],
             'owner_phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+            'password' => ['required', 'string', 'max:255', Password::min(8)->letters()->numbers(), 'confirmed'],
         ];
     }
 

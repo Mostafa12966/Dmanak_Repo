@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
@@ -14,19 +13,21 @@ use App\Http\Controllers\Api\V1\WarrantyController;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:registration');
     Route::post('/shops/register', [ShopController::class, 'register'])
         ->middleware('throttle:registration');
-    Route::get('/shop-applications/{shop}/status', [ShopController::class, 'applicationStatus']);
-    Route::post('/technician-invitations/{token}/activate', [TechnicianInvitationController::class, 'activate']);
-    Route::middleware('auth:sanctum')->post('/technician-invitations/{token}/accept', [TechnicianInvitationController::class, 'accept']);
+    Route::get('/shop-applications/{shop}/status', [ShopController::class, 'applicationStatus'])
+        ->middleware('throttle:public-lookup');
+    Route::post('/technician-invitations/{token}/activate', [TechnicianInvitationController::class, 'activate'])
+        ->middleware('throttle:public-lookup');
+    Route::middleware(['auth:sanctum', 'active-account'])->post('/technician-invitations/{token}/accept', [TechnicianInvitationController::class, 'accept']);
 
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'active-account'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/logout-all', [AuthController::class, 'logoutFromAllDevices']);
         Route::get('/me', [AuthController::class, 'me']);
@@ -46,11 +47,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     });
 
-    Route::get('/tracking/{trackingCode}', [RepairOrderController::class, 'track']);
+    Route::get('/tracking/{trackingCode}', [RepairOrderController::class, 'track'])
+        ->middleware('throttle:public-lookup');
     Route::post('/warranties/lookup', [WarrantyController::class, 'publicLookup'])
         ->middleware('throttle:10,1');
 
-    Route::middleware(['auth:sanctum', 'super-admin'])
+    Route::middleware(['auth:sanctum', 'active-account', 'super-admin'])
         ->prefix('admin')
         ->group(function () {
             Route::get('/dashboard', function () {
@@ -65,7 +67,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/shops/{shop}/reactivate', [ShopController::class, 'reactivate']);
         });
 
-    Route::middleware(['auth:sanctum', 'shop-context'])
+    Route::middleware(['auth:sanctum', 'active-account', 'shop-context'])
         ->prefix('shops/{shop}')
         ->group(function () {
             Route::get('/', [ShopController::class, 'show']);

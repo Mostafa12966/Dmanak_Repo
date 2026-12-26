@@ -77,7 +77,6 @@ class RepairOrderController extends Controller
         abort_unless($membership?->isAdmin(), 403, 'Only Shop Admins can create repair orders.');
         $data = $request->validate([
             'device_id' => ['required', 'integer', 'exists:devices,id'],
-            'customer_id' => ['nullable', 'integer', 'exists:users,id'],
             'technician_membership_id' => ['nullable', 'integer', 'exists:shop_memberships,id'],
             'submitter_name' => ['required', 'string', 'max:150'],
             'submitter_phone' => ['required', 'string', 'max:30'],
