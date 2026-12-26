@@ -113,6 +113,22 @@ cd back-end && php artisan test
 - Back end: PHP 8.2+ host with MySQL. Details in
   [`docs/backend-deployment.md`](docs/backend-deployment.md).
 
+## Security
+
+A full review from an outsider's point of view, what was fixed and what is
+still a decision for the team: [`docs/security-review-ar.md`](docs/security-review-ar.md)
+(Arabic). The short version:
+
+- Shop isolation is enforced in middleware and again per record, so one shop
+  cannot read or change another shop's devices, orders, warranties or staff.
+- API tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (30 days by
+default), are revoked on password change, and stop working the moment the
+  account is set inactive.
+- Rate limits: 300/min per token for the API, 20/min per IP for login, 30/min
+  per IP on the public code endpoints.
+- The demo seeder refuses to run outside `local` and `testing`, because every
+demo account uses the password `password`.
+
 ## Known gaps
 
 - No money anywhere: repair orders carry no price, deposit or invoice, and

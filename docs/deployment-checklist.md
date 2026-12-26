@@ -17,6 +17,10 @@
 - [ ] Production MySQL credentials are set.
 - [ ] CORS origin matches frontend HTTPS origin.
 - [ ] Sanctum domains match frontend.
+- [ ] `SANCTUM_TOKEN_EXPIRATION` reviewed (default 30 days).
+- [ ] Demo seed **not** run in production; the Super Admin created with `dmanak:bootstrap-super-admin`.
+- [ ] `TrustProxies` configured if the API sits behind Cloudflare, nginx or a load balancer (rate limits key on the client IP).
+- [ ] `composer update` run so Symfony, Guzzle, CommonMark and Carbon are past the December 2026 advisories.
 - [ ] Storage permissions are configured.
 - [ ] SSL is active.
 - [ ] Cache/config/routes are optimized.
@@ -36,3 +40,6 @@
 - [ ] `/me` returns user and memberships.
 - [ ] Role-based routes work.
 - [ ] 401/403/422/404/500 states are handled.
+- [ ] A shop admin gets 403/404 on another shop's devices and orders.
+- [ ] A normal shop admin gets 403 on `/admin/*`.
+- [ ] `/api/v1/shop-applications/{id}/status` returns no phone, email or address.

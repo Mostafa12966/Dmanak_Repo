@@ -32,6 +32,17 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // Every account below uses a known password, including a Super Admin.
+        // That is fine on a laptop and a back door on a server, so refuse to
+        // run anywhere except local development and the test suite.
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->error(
+                'Demo seeding is disabled outside local/testing: it creates accounts with the known password "password".'
+            );
+
+            return;
+        }
+
         $superAdmin = $this->user('Platform Admin', 'admin', 'admin@damanak.test', null, true);
         $owner = $this->user('Mostafa Owner', 'mostafa', 'owner@damanak.test', '01000000001');
         $technician = $this->user('Ahmed Technician', 'ahmed', 'tech@damanak.test', '01000000002');

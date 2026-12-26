@@ -53,14 +53,6 @@ export default function ShopApplicationStatus() {
               <span>Submitted</span>
               <strong>{shop.created_at ? new Date(shop.created_at).toLocaleDateString() : "-"}</strong>
             </div>
-            <div className="receipt-row">
-              <span>Phone</span>
-              <strong>{shop.phone || "-"}</strong>
-            </div>
-            <div className="receipt-row">
-              <span>Address</span>
-              <strong>{shop.address || "-"}</strong>
-            </div>
             {shop.status === "rejected" && shop.rejection_reason && (
               <div className="error-state" role="alert">{shop.rejection_reason}</div>
             )}

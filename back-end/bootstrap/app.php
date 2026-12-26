@@ -1,8 +1,9 @@
-
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureShopContext;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -24,9 +25,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->alias([
             'super-admin' => EnsureSuperAdmin::class,
             'shop-context' => EnsureShopContext::class,
+            'active-account' => EnsureAccountIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -62,9 +66,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            $message = $request->is('api/v1/register')
-                ? 'Too many registration attempts. Please try again later.'
-                : 'Too many login attempts. Please try again later.';
+            $message = match (true) {
+                $request->is('api/v1/register'), $request->is('api/v1/shops/register')
+                    => 'Too many registration attempts. Please try again later.',
+                $request->is('api/v1/login')
+                    => 'Too many login attempts. Please try again later.',
+                default
+                    => 'Too many requests. Please slow down and try again shortly.',
+            };
 
             return ApiResponse::error(
                 $message,
