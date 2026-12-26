@@ -223,7 +223,7 @@ class RepairOrderController extends Controller
     public function track(string $trackingCode): JsonResponse
     {
         $order = RepairOrder::where('tracking_code', $trackingCode)
-            ->with(['device', 'statusHistory'])
+            ->with(['device', 'shop', 'statusHistory', 'warranty'])
             ->first();
         abort_unless($order, 404);
 
