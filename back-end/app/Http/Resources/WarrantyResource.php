@@ -21,6 +21,15 @@ class WarrantyResource extends JsonResource
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
             'terms' => $this->terms,
+            // The UI and the public lookup both need the state, not only the end date.
+            'status' => $this->isActive() ? 'active' : 'expired',
+            'is_active' => $this->isActive(),
+            'device' => $this->whenLoaded('repairOrder', function () {
+                $device = $this->repairOrder?->device;
+
+                return $device ? new DeviceResource($device) : null;
+            }),
+            'shop' => $this->whenLoaded('shop', fn () => $this->shop ? new ShopResource($this->shop) : null),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

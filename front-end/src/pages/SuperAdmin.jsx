@@ -40,7 +40,7 @@ export default function SuperAdmin() {
         return;
       }
       await ({
-        approve: () => adminService.apapprove(shopId),
+        approve: () => adminService.approve(shopId),
         reject: () => adminService.reject(shopId, reason),
         suspend: () => adminService.suspend(shopId),
         reactivate: () => adminService.reactivate(shopId),

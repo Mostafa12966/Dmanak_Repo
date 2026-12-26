@@ -1,128 +1,94 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Damanak API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 12 API for the Damanak repair platform. Sanctum bearer tokens, MySQL,
+`/api/v1` prefix, and one response envelope for everything:
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```json
+{ "success": true, "message": "Operation successful.", "data": {} }
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Requirements
 
-## Contributing
+- PHP 8.2 or newer with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`
+- Composer
+- MySQL 8 (XAMPP's MySQL 8 / MariaDB both work)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Setup
 
-## Code of Conduct
+```bash
+composer install
+cp .env.example .env        # Windows: copy .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+`.env` values that matter:
 
-## Security Vulnerabilities
+```dotenv
+APP_URL=http://127.0.0.1:8000
+FRONTEND_URL=http://127.0.0.1:5173
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=damanak
+DB_USERNAME=root
+DB_PASSWORD=
+CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
+SANCTUM_STATEFUL_DOMAINS=127.0.0.1:5173,localhost:5173
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Then:
 
-## License
+```bash
+php artisan migrate         # 13 migrations: 4 Laravel defaults + 9 Damanak tables
+php artisan db:seed         # demo shop, staff, customer, devices, orders, warranty
+php artisan storage:link
+php artisan serve           # http://127.0.0.1:8000
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`php artisan db:seed` prints the demo logins. Every demo account uses the
+password `password` and lives on `@damanak.test`; local demo data only.
 
-## Dmanak API v1
+## Super admin
 
-All endpoints use the `/api/v1` prefix and return `{ success, message, data?, errors? }`.
+```bash
+php artisan dmanak:bootstrap-super-admin admin@example.com --name="Platform Admin"
+```
 
-### Authentication
+Creates or promotes the first super admin and refuses to run once one exists.
+The seed already includes `admin@damanak.test`, so use the command only on a
+database you did not seed.
 
-- `POST /register` — public; register a platform account (name, email, password, password_confirmation, optional phone, device_name).
-- `POST /login` — public; authenticate and return a Sanctum token.
-- `POST /logout` — authenticated; revoke the current token.
-- `POST /logout-all` — authenticated; revoke all tokens.
-- `GET /me` — authenticated profile.
-- `PATCH /profile` — update name, username, or phone.
-- `PUT /profile/password` — change password using current_password and confirmed password.
+## Tests
 
-### Super Admin
+```bash
+php artisan test
+```
 
-- `GET /admin/shops` and `GET /admin/shops/pending`
-- `GET /admin/shops/{shop}`
-- `POST /admin/shops/{shop}/approve`
-- `POST /admin/shops/{shop}/reject` — requires `reason`
-- `POST /admin/shops/{shop}/suspend`
-- `POST /admin/shops/{shop}/reactivate`
+Feature tests cover authentication, the four role workflows, the shop isolation
+rules and API security/coverage. They run against an in-memory SQLite database
+by default (`phpunit.xml`), which is why the rating CHECK constraint is skipped
+there; on MySQL it is created.
 
-### Shops and Staff
+## Layout
 
-- `POST /shops` — authenticated shop registration; creates a pending shop and active shop-admin membership.
-- `GET|PATCH /shops/{shop}` — active shop member for viewing; approved shop admin for updates.
-- `GET|POST /shops/{shop}/memberships`
-- `PATCH /shops/{shop}/memberships/{membership}`
+| Path | What lives there |
+| --- | --- |
+| `routes/api.php` | All 50 API routes |
+| `app/Http/Controllers/Api/V1` | One controller per resource |
+| `app/Http/Resources` | Response shapes, including `PublicTrackingResource` for guest tracking |
+| `app/Http/Middleware` | `EnsureShopContext` (membership in `{shop}`), `EnsureSuperAdmin` |
+| `app/Models`, `app/Enums` | Eloquent models and the shop / membership / repair status enums |
+| `database/migrations` | Schema, documented in `database/README.md` |
+| `database/seeders/DatabaseSeeder.php` | Demo data |
+| `docs/api` | Endpoint inventory, OpenAPI 3 spec, React integration guide |
+| `docs/postman` | Postman collection and local environment |
 
-Membership operations require an active approved-shop context and the `shop_admin` role. Roles are `shop_admin` or `technician`.
+## API overview
 
-### Devices
+All routes use `/api/v1` and return the envelope above; errors return
+`{ success: false, message, errors }` with 401, 403, 404, 422 or 429.
+See [docs/api/README.md](docs/api/README.md) and
+[docs/api/endpoint-inventory.md](docs/api/endpoint-inventory.md).
 
-- `GET|POST /shops/{shop}/devices`
-- `GET|PATCH|DELETE /shops/{shop}/devices/{device}`
-
-All device operations require approved-shop staff membership. Device IDs are isolated to the requested shop.
-
-### Repair Orders
-
-- `GET|POST /shops/{shop}/repair-orders`
-- `GET|PATCH /shops/{shop}/repair-orders/{repairOrder}`
-- `POST /shops/{shop}/repair-orders/{repairOrder}/status` — requires `status`; optional `notes`.
-- `GET /repairs/history` — authenticated registered customer's repair history.
-- `GET /tracking/{trackingCode}` — public read-only guest tracking.
-
-Repair status transitions are linear: `received -> inspecting -> waiting_for_parts/repairing -> repaired -> ready_for_pickup -> delivered`. Delivered orders cannot reopen.
-
-### Warranties
-
-- `POST /shops/{shop}/repair-orders/{repairOrder}/warranties`
-- `PATCH /shops/{shop}/repair-orders/{repairOrder}/warranty`
-
-Warranty creation requires a shop staff member. Modifying a warranty requires an approved shop admin. Request fields are `duration_days`, `start_date`, and optional `terms`.
-
-### Reviews
-
-- `POST /repair-orders/{repairOrder}/reviews` — authenticated customer, delivered order only; `rating` is 1–5 and `comment` is optional.
-- `GET /reviews` — current customer's reviews.
-
-### Notifications
-
-- `GET /notifications`
-- `GET /notifications/{notification}`
-- `POST /notifications/{notification}/read`
-- `POST /notifications/read-all`
-
-Notification ownership is enforced for all detail and read operations.
+Repair status transitions are linear: `received -> inspecting ->
+waiting_for_parts|repairing -> repaired -> ready_for_pickup -> delivered`.

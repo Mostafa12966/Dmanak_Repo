@@ -2,73 +2,100 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import PageHeader from "../components/PageHeader";
 import DataTable from "../components/DataTable";
-import ErrorMessage, { getApiError } from "../components/ErrorMessage";
+import ErrorMessage, { getApiError, getApiFieldErrors } from "../components/ErrorMessage";
 import { shopService } from "../services/shopService";
-import { getApiFieldErrors } from "../components/ErrorMessage";
+
+const EMPTY_FORM = { name: "", username: "", email: "" };
 
 function Technicians() {
   const { shopId } = useParams();
   const [technicians, setTechnicians] = useState([]);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
-  const [fieldErrors, setFieldErrors] = useState({});
   const [invitations, setInvitations] = useState([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
   const [activationUrl, setActivationUrl] = useState("");
-  useEffect(() => {
-    Promise.all([
+
+  const load = async () => {
+    const [membershipsResponse, invitationsResponse] = await Promise.all([
       shopService.memberships.list(shopId, { per_page: 100 }),
       shopService.technicianInvitations.list(shopId),
-    ])
-      .then(([membershipsResponse, invitationsResponse]) => {
-        setTechnicians((membershipsResponse.data.data.memberships || []).filter((membership) => membership.role === "technician"));
-        setInvitations(invitationsResponse.data.data.invitations || []);
-      })
+    ]);
+    setTechnicians((membershipsResponse.data.data.memberships || []).filter((membership) => membership.role === "technician"));
+    setInvitations(invitationsResponse.data.data.invitations || []);
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    load()
       .catch((requestError) => setError(getApiError(requestError)))
-      .finally(() => setBusy(false));
+      .finally(() => setLoading(false));
   }, [shopId]);
-  const columns = [
-    { key: "id", label: "#" },
-    { key: "name", label: "Name", render: (_, row) => row.user?.name || "-" },
-    { key: "email", label: "Email", render: (_, row) => row.user?.email || "-" },
-    { key: "is_active", label: "Active", render: (value) => value ? "Yes" : "No" },
-  ];
+
+  const change = (event) => {
+    const { name, value } = event.target;
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setFieldErrors((previous) => ({ ...previous, [name]: undefined }));
+    setError("");
+    setSuccess("");
+  };
 
   const invite = async (event) => {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setSuccess("");
+    setActivationUrl("");
     setFieldErrors({});
-    if (!email.trim()) {
+
+    const email = form.email.trim();
+    if (!form.name.trim()) {
+      setFieldErrors({ name: ["Full name is required."] });
+      return;
+    }
+    if (!email) {
       setFieldErrors({ email: ["Email is required."] });
-      setBusy(false);
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFieldErrors({ email: ["Please enter a valid email address."] });
-      setBusy(false);
       return;
     }
+
+    setSaving(true);
     try {
-      const { data } = await shopService.technicianInvitations.create(shopId, { email: email.trim() });
+      const payload = { email, name: form.name.trim() };
+      if (form.username.trim()) {
+        payload.username = form.username.trim();
+      }
+      const { data } = await shopService.technicianInvitations.create(shopId, payload);
       setSuccess("Technician invitation created. Share the activation link below.");
-      setActivationUrl(data.data.activation_url);
-      setEmail("");
-      const [membershipsResponse, invitationsResponse] = await Promise.all([
-        shopService.memberships.list(shopId, { per_page: 100 }),
-        shopService.technicianInvitations.list(shopId),
-      ]);
-      setTechnicians((membershipsResponse.data.data.memberships || []).filter((membership) => membership.role === "technician"));
-      setInvitations(invitationsResponse.data.data.invitations || []);
+      setActivationUrl(data.data.activation_url || "");
+      setForm(EMPTY_FORM);
+      await load();
     } catch (requestError) {
       setFieldErrors(getApiFieldErrors(requestError));
       setError(getApiError(requestError));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
+
+  const columns = [
+    { key: "id", label: "#" },
+    { key: "name", label: "Name", render: (_, row) => row.user?.name || "-" },
+    { key: "email", label: "Email", render: (_, row) => row.user?.email || "-" },
+    { key: "is_active", label: "Active", render: (value) => (value ? "Yes" : "No") },
+  ];
+
+  const invitationColumns = [
+    { key: "email", label: "Invited email" },
+    { key: "name", label: "Name" },
+    { key: "status", label: "Status" },
+    { key: "expires_at", label: "Expires", render: (value) => (value ? new Date(value).toLocaleString() : "-") },
+  ];
 
   return (
     <section className="content-card">
@@ -81,14 +108,46 @@ function Technicians() {
         </div>
       )}
       <form className="inline-form" onSubmit={invite}>
-        <input aria-label="Technician name" placeholder="Full name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
-        <input aria-label="Technician email" type="email" placeholder="Email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
-        <input aria-label="Technician username" placeholder="Username (optional)" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
-        <button className="primary" type="submit" disabled={busy}>Create secure invitation</button>
+        <input
+          aria-label="Technician name"
+          name="name"
+          placeholder="Full name"
+          value={form.name}
+          onChange={change}
+          required
+        />
+        {fieldErrors.name && <span className="field-error">{fieldErrors.name[0]}</span>}
+        <input
+          aria-label="Technician email"
+          name="email"
+          type="email"
+          placeholder="Email"
+          value={form.email}
+          onChange={change}
+          required
+        />
+        {fieldErrors.email && <span className="field-error">{fieldErrors.email[0]}</span>}
+        <input
+          aria-label="Technician username"
+          name="username"
+          placeholder="Username (optional)"
+          value={form.username}
+          onChange={change}
+        />
+        {fieldErrors.username && <span className="field-error">{fieldErrors.username[0]}</span>}
+        <button className="primary" type="submit" disabled={saving}>
+          {saving ? "Creating..." : "Create secure invitation"}
+        </button>
       </form>
-      {busy ? <div className="loading-state">Loading technicians...</div> :
+
+      {loading ? <div className="loading-state">Loading technicians...</div> :
         technicians.length === 0 ? <div className="empty-state">No technicians found.</div> :
           <DataTable columns={columns} data={technicians} />}
+
+      <h3>Invitations</h3>
+      {loading ? <div className="loading-state">Loading invitations...</div> :
+        invitations.length === 0 ? <div className="empty-state">No invitations sent yet.</div> :
+          <DataTable columns={invitationColumns} data={invitations} />}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 # Dmanak API Documentation
 
-The Dmanak backend exposes 41 REST routes under `/api/v1`.
+The Dmanak backend exposes 50 REST routes under `/api/v1`.
 
 - [Endpoint inventory](endpoint-inventory.md)
 - [Authentication and React integration](react-integration.md)
@@ -66,6 +66,16 @@ Accept: application/json
 `POST /api/v1/register` and `POST /api/v1/login` return a Sanctum plain-text token. Store it in React securely, then send it on each protected request. SPA cookie authentication is not the active React integration architecture documented here; the application issues bearer tokens.
 
 Logout revokes the current personal access token. Logout all revokes every token for the current user.
+
+## Endpoint groups
+
+- **Authentication** — `register`, `login`, `logout`, `logout-all`, `me`, `profile`, `profile/password`
+- **Public** — `shops/register`, `shop-applications/{shop}/status`, `technician-invitations/{token}/activate`, `tracking/{trackingCode}`, `warranties/lookup`
+- **Customer** — `repairs/history`, `warranties`, `warranties/{warranty}`, `warranties/claim`, `repair-orders/{repairOrder}/reviews`, `reviews`, `notifications` (index, show, read, read-all)
+- **Super Admin** — `admin/dashboard`, `admin/shops`, `admin/shops/pending`, `admin/shops/{shop}`, and `approve` / `reject` / `suspend` / `reactivate`
+- **Shop staff** — `shops/{shop}` (show, update), `memberships` (index, store, update), `technicians/invitations` (index, store), `devices` (index, store, show, update, destroy), `repair-orders` (index, store, show, update, status), `repair-orders/{repairOrder}/warranties` and `/warranty`
+
+The full table with parameters and status codes is in [endpoint-inventory.md](endpoint-inventory.md).
 
 ## Roles
 

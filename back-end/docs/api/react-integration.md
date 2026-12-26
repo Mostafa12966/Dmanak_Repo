@@ -118,4 +118,4 @@ const pagination = data.data.pagination;
 
 ## Tracking
 
-Guest tracking is `GET /tracking/{trackingCode}` and does not require authentication. The public resource exposes only the tracking code, status, timestamps, and status history.
+Guest tracking is `GET /tracking/{trackingCode}` and does not require authentication. The public resource exposes the tracking code, current status, submitter name, the reported problem, the shop name, the device (type, brand, model), the warranty state (`active` / `expired` with its end date and terms) and the status history with notes. Contact details, ids and anything about money stay out of it.

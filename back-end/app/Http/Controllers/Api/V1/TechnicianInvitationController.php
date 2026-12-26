@@ -114,10 +114,15 @@ class TechnicianInvitationController extends Controller
 
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
+            // Name and username are optional: they only matter when the invited
+            // person has no account yet, and the existing account always wins.
+            'name' => ['nullable', 'string', 'max:150'],
+            'username' => ['nullable', 'string', 'max:50'],
         ]);
         $data['email'] = mb_strtolower(trim($data['email']));
         $recipient = User::where('email', $data['email'])->first();
-        $name = $recipient?->name;
+        $name = $recipient?->name ?: (trim((string) ($data['name'] ?? '')) ?: null);
+        $username = $recipient?->username ?: (trim((string) ($data['username'] ?? '')) ?: null);
 
         if ($recipient) {
             $existingMembership = $shop->memberships()
@@ -143,12 +148,12 @@ class TechnicianInvitationController extends Controller
         );
 
         $plainToken = Str::random(48);
-        $invitation = DB::transaction(function () use ($shop, $membership, $data, $plainToken, $recipient, $name) {
+        $invitation = DB::transaction(function () use ($shop, $membership, $data, $plainToken, $recipient, $name, $username) {
             return $shop->technicianInvitations()->create([
                 'invited_by' => $membership->user_id,
                 'name' => $name ?: Str::before($data['email'], '@'),
                 'email' => $data['email'],
-                'username' => $recipient?->username,
+                'username' => $username,
                 'token_hash' => hash('sha256', $plainToken),
                 'expires_at' => now()->addHours(48),
             ]);
