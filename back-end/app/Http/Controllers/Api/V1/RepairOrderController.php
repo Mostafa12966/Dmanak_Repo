@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use App\Models\User;
 
 class RepairOrderController extends Controller
 {
@@ -86,6 +87,16 @@ class RepairOrderController extends Controller
         $device = Device::findOrFail($data['device_id']);
         abort_unless($device->shop_id === $shop->id, 422, 'The device does not belong to this shop.');
 
+        $customer = null;
+        $submittedEmail = mb_strtolower(trim((string) ($data['submitter_email'] ?? '')));
+        $submittedPhone = preg_replace('/\D+/', '', (string) $data['submitter_phone']);
+        if ($submittedEmail !== '') {
+            $customer = User::whereRaw('LOWER(email) = ?', [$submittedEmail])->first();
+        }
+        if (! $customer && $submittedPhone !== '') {
+            $customer = User::whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = ?", [$submittedPhone])->first();
+        }
+
         $membership = $request->attributes->get('shop_membership');
         $technician = null;
         if (! empty($data['technician_membership_id'])) {
@@ -95,10 +106,10 @@ class RepairOrderController extends Controller
             abort_unless($technician, 422, 'The technician membership is invalid for this shop.');
         }
 
-        $order = DB::transaction(function () use ($shop, $membership, $device, $technician, $data) {
+        $order = DB::transaction(function () use ($shop, $membership, $device, $technician, $data, $customer) {
             $order = $shop->repairOrders()->create([
                 'device_id' => $device->id,
-                'customer_id' => $data['customer_id'] ?? null,
+                'customer_id' => $customer?->id,
                 'created_by_membership_id' => $membership->id,
                 'technician_membership_id' => $technician?->id,
                 'tracking_code' => $this->trackingCode(),

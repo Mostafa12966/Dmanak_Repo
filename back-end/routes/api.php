@@ -21,6 +21,7 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:registration');
     Route::get('/shop-applications/{shop}/status', [ShopController::class, 'applicationStatus']);
     Route::post('/technician-invitations/{token}/activate', [TechnicianInvitationController::class, 'activate']);
+    Route::middleware('auth:sanctum')->post('/technician-invitations/{token}/accept', [TechnicianInvitationController::class, 'accept']);
 
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
@@ -33,6 +34,10 @@ Route::prefix('v1')->group(function () {
         Route::put('/profile/password', [ProfileController::class, 'changePassword']);
 
         Route::get('/repairs/history', [RepairOrderController::class, 'customerHistory']);
+        Route::get('/warranties', [WarrantyController::class, 'customerIndex']);
+        Route::get('/warranties/{warranty}', [WarrantyController::class, 'customerShow']);
+        Route::post('/warranties/claim', [WarrantyController::class, 'claim'])
+            ->middleware('throttle:10,1');
         Route::post('/repair-orders/{repairOrder}/reviews', [ReviewController::class, 'store']);
         Route::get('/reviews', [ReviewController::class, 'index']);
         Route::get('/notifications', [NotificationController::class, 'index']);
@@ -42,6 +47,8 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::get('/tracking/{trackingCode}', [RepairOrderController::class, 'track']);
+    Route::post('/warranties/lookup', [WarrantyController::class, 'publicLookup'])
+        ->middleware('throttle:10,1');
 
     Route::middleware(['auth:sanctum', 'super-admin'])
         ->prefix('admin')
@@ -68,6 +75,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/memberships', [MembershipController::class, 'store']);
             Route::patch('/memberships/{membership}', [MembershipController::class, 'update']);
             Route::post('/technicians/invitations', [TechnicianInvitationController::class, 'invite']);
+            Route::get('/technicians/invitations', [TechnicianInvitationController::class, 'index']);
 
             Route::get('/devices', [DeviceController::class, 'index']);
             Route::post('/devices', [DeviceController::class, 'store']);

@@ -110,6 +110,23 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const acceptTechnicianInvitation = async (token) => {
+    const { data } = await authService.acceptTechnicianInvitation(token);
+    const nextToken = data.data.token;
+    localStorage.setItem("dmanak_token", nextToken);
+    setLoading(true);
+    setToken(nextToken);
+    try {
+      const me = await authService.me();
+      setUser(me.data.data.user);
+      setMemberships(me.data.data.memberships || []);
+      setApplications(me.data.data.applications || []);
+      return me.data.data;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -133,6 +150,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     activateTechnician,
+    acceptTechnicianInvitation,
     logout,
   }), [token, user, memberships, applications, loading]);
 

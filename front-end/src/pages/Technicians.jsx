@@ -4,18 +4,27 @@ import PageHeader from "../components/PageHeader";
 import DataTable from "../components/DataTable";
 import ErrorMessage, { getApiError } from "../components/ErrorMessage";
 import { shopService } from "../services/shopService";
+import { getApiFieldErrors } from "../components/ErrorMessage";
 
 function Technicians() {
   const { shopId } = useParams();
   const [technicians, setTechnicians] = useState([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", username: "" });
+  const [email, setEmail] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [invitations, setInvitations] = useState([]);
   const [success, setSuccess] = useState("");
   const [activationUrl, setActivationUrl] = useState("");
   useEffect(() => {
-    shopService.memberships.list(shopId, { per_page: 100 })
-      .then(({ data: response }) => setTechnicians((response.data.memberships || []).filter((membership) => membership.role === "technician")))
+    Promise.all([
+      shopService.memberships.list(shopId, { per_page: 100 }),
+      shopService.technicianInvitations.list(shopId),
+    ])
+      .then(([membershipsResponse, invitationsResponse]) => {
+        setTechnicians((membershipsResponse.data.data.memberships || []).filter((membership) => membership.role === "technician"));
+        setInvitations(invitationsResponse.data.data.invitations || []);
+      })
       .catch((requestError) => setError(getApiError(requestError)))
       .finally(() => setBusy(false));
   }, [shopId]);
@@ -31,13 +40,30 @@ function Technicians() {
     setBusy(true);
     setError("");
     setSuccess("");
+    setFieldErrors({});
+    if (!email.trim()) {
+      setFieldErrors({ email: ["Email is required."] });
+      setBusy(false);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFieldErrors({ email: ["Please enter a valid email address."] });
+      setBusy(false);
+      return;
+    }
     try {
-      const { data } = await shopService.technicianInvitations.create(shopId, form);
-      setSuccess("Technician invitation created.");
+      const { data } = await shopService.technicianInvitations.create(shopId, { email: email.trim() });
+      setSuccess("Technician invitation created. Share the activation link below.");
       setActivationUrl(data.data.activation_url);
-      setForm({ name: "", email: "", username: "" });
-      await shopService.memberships.list(shopId, { per_page: 100 });
+      setEmail("");
+      const [membershipsResponse, invitationsResponse] = await Promise.all([
+        shopService.memberships.list(shopId, { per_page: 100 }),
+        shopService.technicianInvitations.list(shopId),
+      ]);
+      setTechnicians((membershipsResponse.data.data.memberships || []).filter((membership) => membership.role === "technician"));
+      setInvitations(invitationsResponse.data.data.invitations || []);
     } catch (requestError) {
+      setFieldErrors(getApiFieldErrors(requestError));
       setError(getApiError(requestError));
     } finally {
       setBusy(false);

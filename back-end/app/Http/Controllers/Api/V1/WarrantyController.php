@@ -14,6 +14,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use App\Models\User;
 
 class WarrantyController extends Controller
 {
@@ -41,9 +43,17 @@ class WarrantyController extends Controller
             $repairOrder = RepairOrder::whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
             abort_if($repairOrder->warranty()->exists(), 422, 'A warranty already exists for this repair order.');
 
+            do {
+                $code = 'DM-W-'.Str::upper(Str::random(12));
+            } while (Warranty::where('warranty_code', $code)->exists());
+
             return Warranty::create([
                 'repair_order_id' => $repairOrder->id,
                 'issued_by_membership_id' => $membership->id,
+                'warranty_code' => $code,
+                'customer_id' => $repairOrder->customer_id,
+                'shop_id' => $repairOrder->shop_id,
+                'claimed_at' => $repairOrder->customer_id ? now() : null,
                 'duration_days' => $data['duration_days'],
                 'start_date' => $start->toDateString(),
                 'end_date' => $end->toDateString(),
@@ -76,5 +86,95 @@ class WarrantyController extends Controller
         ]);
 
         return ApiResponse::success('Warranty updated successfully.', ['warranty' => (new WarrantyResource($warranty))->resolve($request)]);
+    }
+
+    public function customerIndex(Request $request): JsonResponse
+    {
+        $warranties = Warranty::with(['repairOrder.device', 'repairOrder.shop'])
+            ->where('customer_id', $request->user()->id)
+            ->latest()
+            ->paginate(max(1, min((int) $request->input('per_page', 15), 100)));
+
+        return ApiResponse::success('Warranties retrieved successfully.', [
+            'warranties' => $warranties->getCollection()->map(fn ($warranty) => (new WarrantyResource($warranty))->resolve($request))->values(),
+            'pagination' => [
+                'current_page' => $warranties->currentPage(),
+                'last_page' => $warranties->lastPage(),
+                'per_page' => $warranties->perPage(),
+                'total' => $warranties->total(),
+            ],
+        ]);
+    }
+
+    public function customerShow(Request $request, Warranty $warranty): JsonResponse
+    {
+        abort_unless($warranty->customer_id === $request->user()->id, 404);
+        $warranty->load(['repairOrder.device', 'repairOrder.shop']);
+
+        return ApiResponse::success('Warranty retrieved successfully.', [
+            'warranty' => (new WarrantyResource($warranty))->resolve($request),
+        ]);
+    }
+
+    public function publicLookup(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'warranty_code' => ['required', 'string', 'size:17'],
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
+        $phone = preg_replace('/\D+/', '', $data['phone']);
+        $warranty = Warranty::with(['repairOrder.device', 'shop'])->where('warranty_code', mb_strtoupper(trim($data['warranty_code'])))->first();
+
+        if (! $warranty) {
+            return ApiResponse::success('If the warranty is valid, its details are available.', ['warranty' => null], 404);
+        }
+
+        $repair = $warranty->repairOrder;
+        $repairPhone = preg_replace('/\D+/', '', (string) $repair->submitter_phone);
+        abort_unless(hash_equals($repairPhone, $phone), 404, 'If the warranty is valid, its details are available.');
+
+        return ApiResponse::success('Warranty found.', [
+            'warranty' => [
+                'warranty_code' => $warranty->warranty_code,
+                'status' => $warranty->isActive() ? 'active' : 'expired',
+                'duration_days' => $warranty->duration_days,
+                'start_date' => $warranty->start_date,
+                'end_date' => $warranty->end_date,
+                'terms' => $warranty->terms,
+                'device' => $repair->device ? [
+                    'device_type' => $repair->device->device_type,
+                    'brand' => $repair->device->brand,
+                    'model' => $repair->device->model,
+                ] : null,
+            ],
+        ]);
+    }
+
+    public function claim(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'warranty_code' => ['required', 'string', 'size:17'],
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
+        $phone = preg_replace('/\D+/', '', $data['phone']);
+        $warranty = Warranty::with('repairOrder')->where('warranty_code', mb_strtoupper(trim($data['warranty_code'])))->first();
+        abort_unless($warranty, 404, 'Warranty not found.');
+
+        abort_unless($warranty->customer_id === null || $warranty->customer_id === $request->user()->id, 409, 'This warranty is already associated with another account.');
+
+        $repair = $warranty->repairOrder;
+        $repairPhone = preg_replace('/\D+/', '', (string) $repair->submitter_phone);
+        $userPhone = preg_replace('/\D+/', '', (string) $request->user()->phone);
+        abort_unless(hash_equals($repairPhone, $phone) && hash_equals($repairPhone, $userPhone), 403, 'The contact information does not match this warranty.');
+
+        $warranty->update([
+            'customer_id' => $request->user()->id,
+            'claimed_at' => $warranty->claimed_at ?? now(),
+        ]);
+        $warranty->load(['repairOrder.device', 'repairOrder.shop']);
+
+        return ApiResponse::success('Warranty claimed successfully.', [
+            'warranty' => (new WarrantyResource($warranty))->resolve($request),
+        ]);
     }
 }

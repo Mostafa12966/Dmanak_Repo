@@ -17,6 +17,95 @@ use Illuminate\Validation\ValidationException;
 
 class TechnicianInvitationController extends Controller
 {
+    public function index(Request $request, Shop $shop): JsonResponse
+    {
+        $membership = $request->attributes->get('shop_membership');
+        abort_unless($shop->status === ShopStatus::Approved, 403, 'This shop cannot view technician invitations.');
+        abort_unless($membership?->isAdmin(), 403, 'Only Shop Admins can view technician invitations.');
+
+        $invitations = $shop->technicianInvitations()->latest()->get()->map(fn (TechnicianInvitation $invitation) => [
+            'id' => $invitation->id,
+            'name' => $invitation->name,
+            'email' => $invitation->email,
+            'expires_at' => $invitation->expires_at,
+            'accepted_at' => $invitation->accepted_at,
+            'revoked_at' => $invitation->revoked_at,
+            'status' => $invitation->accepted_at
+                ? 'accepted'
+                : ($invitation->revoked_at
+                    ? 'revoked'
+                    : ($invitation->expires_at->isPast() ? 'expired' : 'pending')),
+        ]);
+
+        return ApiResponse::success('Technician invitations retrieved successfully.', [
+            'invitations' => $invitations,
+        ]);
+    }
+
+    public function accept(Request $request, string $token): JsonResponse
+    {
+        $tokenHash = hash('sha256', $token);
+        $invitation = TechnicianInvitation::with('shop')->where('token_hash', $tokenHash)->first();
+        abort_unless($invitation, 404, 'The invitation is invalid.');
+        abort_if($invitation->accepted_at !== null, 409, 'This invitation has already been used.');
+        abort_if($invitation->revoked_at !== null, 409, 'This invitation has been revoked.');
+        abort_if($invitation->expires_at->isPast(), 410, 'This invitation has expired.');
+        abort_unless($invitation->shop->status === ShopStatus::Approved, 403, 'This shop is not approved.');
+
+        $user = $request->user();
+        abort_unless(
+            mb_strtolower($user->email) === mb_strtolower($invitation->email),
+            403,
+            'This invitation belongs to a different account.'
+        );
+
+        $result = DB::transaction(function () use ($invitation, $user) {
+            $membership = $invitation->shop->memberships()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($membership) {
+                abort_if(
+                    $membership->role === MembershipRole::Technician
+                        && $membership->is_active,
+                    409,
+                    'This technician already belongs to this shop.'
+                );
+                $membership->update([
+                    'role' => MembershipRole::Technician,
+                    'is_active' => true,
+                    'invited_by' => $invitation->invited_by,
+                    'joined_at' => now(),
+                ]);
+            } else {
+                $invitation->shop->memberships()->create([
+                    'user_id' => $user->id,
+                    'role' => MembershipRole::Technician,
+                    'is_active' => true,
+                    'invited_by' => $invitation->invited_by,
+                    'joined_at' => now(),
+                ]);
+            }
+
+            $invitation->forceFill(['accepted_at' => now()])->save();
+        });
+
+        $token = $user->createToken('Dmanak Technician Web')->plainTextToken;
+
+        return ApiResponse::success('Technician invitation accepted successfully.', [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'is_super_admin' => false,
+                'is_active' => true,
+            ],
+            'token' => $token,
+        ]);
+    }
+
     public function invite(Request $request, Shop $shop): JsonResponse
     {
         $membership = $request->attributes->get('shop_membership');
@@ -24,16 +113,22 @@ class TechnicianInvitationController extends Controller
         abort_unless($membership?->isAdmin(), 403, 'Only Shop Admins can invite technicians.');
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:255'],
-            'username' => ['nullable', 'string', 'max:50'],
         ]);
         $data['email'] = mb_strtolower(trim($data['email']));
-        $data['name'] = trim($data['name']);
+        $recipient = User::where('email', $data['email'])->first();
+        $name = $recipient?->name;
 
-        abort_if(User::where('email', $data['email'])->exists(), 409, 'A user account already uses this email.');
-        if (! empty($data['username'])) {
-            abort_if(User::where('username', trim($data['username']))->exists(), 409, 'This username is already taken.');
+        if ($recipient) {
+            $existingMembership = $shop->memberships()
+                ->where('user_id', $recipient->id)
+                ->where('role', MembershipRole::Technician->value)
+                ->first();
+            abort_if(
+                $existingMembership && $existingMembership->is_active,
+                409,
+                'This technician already belongs to this shop.'
+            );
         }
 
         abort_if(
@@ -48,12 +143,12 @@ class TechnicianInvitationController extends Controller
         );
 
         $plainToken = Str::random(48);
-        $invitation = DB::transaction(function () use ($shop, $membership, $data, $plainToken) {
+        $invitation = DB::transaction(function () use ($shop, $membership, $data, $plainToken, $recipient, $name) {
             return $shop->technicianInvitations()->create([
                 'invited_by' => $membership->user_id,
-                'name' => $data['name'],
+                'name' => $name ?: Str::before($data['email'], '@'),
                 'email' => $data['email'],
-                'username' => $data['username'] ? trim($data['username']) : null,
+                'username' => $recipient?->username,
                 'token_hash' => hash('sha256', $plainToken),
                 'expires_at' => now()->addHours(48),
             ]);
@@ -80,6 +175,13 @@ class TechnicianInvitationController extends Controller
         abort_if($invitation->revoked_at !== null, 409, 'This invitation has been revoked.');
         abort_if($invitation->expires_at->isPast(), 410, 'This invitation has expired.');
         abort_unless($invitation->shop->status === ShopStatus::Approved, 403, 'This shop is not approved.');
+
+        $existingUser = User::where('email', $invitation->email)->first();
+        if ($existingUser) {
+            throw ValidationException::withMessages([
+                'email' => ['An account already exists for this email. Log in, then accept the invitation.'],
+            ]);
+        }
 
         $data = $request->validate([
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],

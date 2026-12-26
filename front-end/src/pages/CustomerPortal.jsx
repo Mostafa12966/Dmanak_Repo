@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { repairService } from "../services/repairService";
 import { customerService } from "../services/customerService";
-import { authService } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
 import ErrorMessage, { getApiError } from "../components/ErrorMessage";
 
@@ -15,8 +14,6 @@ export default function CustomerPortal() {
   const [reviews, setReviews] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [profile, setProfile] = useState({ name: auth.user?.name || "", username: auth.user?.username || "", phone: auth.user?.phone || "" });
-  const [password, setPassword] = useState({ current_password:"", password:"", password_confirmation:"" });
 
   const load = async () => {
     setBusy(true); setError("");
@@ -52,22 +49,6 @@ export default function CustomerPortal() {
     catch (requestError) { setError(getApiError(requestError)); }
   };
 
-  const updateProfile = async (event) => {
-    event.preventDefault(); setError("");
-    try {
-      await authService.updateProfile(profile);
-      await load();
-    } catch (requestError) { setError(getApiError(requestError)); }
-  };
-
-  const changePassword = async (event) => {
-    event.preventDefault(); setError("");
-    try {
-      await authService.changePassword(password);
-      setPassword({ current_password:"", password:"", password_confirmation:"" });
-    } catch (requestError) { setError(getApiError(requestError)); }
-  };
-
   return (
     <main className="workspace-page">
       <header className="workspace-header">
@@ -75,7 +56,7 @@ export default function CustomerPortal() {
         <button className="secondary" onClick={async () => { await auth.logout(); navigate("/login"); }}>Logout</button>
       </header>
       <nav className="tab-nav" aria-label="Customer sections">
-        {["repairs","notifications","reviews","profile"].map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}
+        {["repairs","notifications","reviews"].map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}
       </nav>
       <ErrorMessage error={error} />
       {busy && <div className="loading-state">Loading account data...</div>}
@@ -98,22 +79,6 @@ export default function CustomerPortal() {
       {tab === "reviews" && <section className="content-card">
         <h2>My reviews</h2>
         {reviews.length === 0 ? <div className="empty-state">No reviews submitted.</div> : <div className="table-wrapper"><table className="data-table"><thead><tr><th>Rating</th><th>Comment</th><th>Date</th></tr></thead><tbody>{reviews.map(review=><tr key={review.id}><td>{review.rating}/5</td><td>{review.comment || "-"}</td><td>{review.created_at ? new Date(review.created_at).toLocaleDateString() : "-"}</td></tr>)}</tbody></table></div>}
-      </section>}
-      {tab === "profile" && <section className="content-card">
-        <h2>Profile</h2>
-        <form className="inline-form" onSubmit={updateProfile}>
-          <input aria-label="Name" value={profile.name} onChange={(e)=>setProfile({...profile,name:e.target.value})} required />
-          <input aria-label="Username" value={profile.username} onChange={(e)=>setProfile({...profile,username:e.target.value})} />
-          <input aria-label="Phone" value={profile.phone} onChange={(e)=>setProfile({...profile,phone:e.target.value})} />
-          <button className="primary" type="submit">Save profile</button>
-        </form>
-        <h2>Change password</h2>
-        <form className="inline-form" onSubmit={changePassword}>
-          <input aria-label="Current password" type="password" placeholder="Current password" value={password.current_password} onChange={(e)=>setPassword({...password,current_password:e.target.value})} required />
-          <input aria-label="New password" type="password" placeholder="New password" value={password.password} onChange={(e)=>setPassword({...password,password:e.target.value})} minLength={8} required />
-          <input aria-label="Confirm password" type="password" placeholder="Confirm password" value={password.password_confirmation} onChange={(e)=>setPassword({...password,password_confirmation:e.target.value})} minLength={8} required />
-          <button className="primary" type="submit">Change password</button>
-        </form>
       </section>}
     </main>
   );

@@ -20,8 +20,11 @@ export const shopService = {
   warranties: {
     create: (shopId, repairOrderId, payload) => api.post(`/shops/${shopId}/repair-orders/${repairOrderId}/warranties`, payload),
     update: (shopId, repairOrderId, payload) => api.patch(`/shops/${shopId}/repair-orders/${repairOrderId}/warranty`, payload),
+    lookup: (payload) => api.post("/warranties/lookup", payload),
+    claim: (payload) => api.post("/warranties/claim", payload),
   },
   technicianInvitations: {
     create: (shopId, payload) => api.post(`/shops/${shopId}/technicians/invitations`, payload),
+    list: (shopId) => api.get(`/shops/${shopId}/technicians/invitations`),
   },
 };

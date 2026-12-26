@@ -12,7 +12,6 @@ export default function Landing() {
         <div className="brand"><ShieldCheck size={28} /><strong>Damanak</strong></div>
         <div>
           <Link to="/login" className="secondary">Login</Link>
-          <Link to="/register-shop" className="secondary">Register shop</Link>
           <Link to="/register" className="primary">Create account</Link>
         </div>
       </nav>

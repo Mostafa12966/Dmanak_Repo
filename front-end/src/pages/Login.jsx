@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import AuthLayout from "../components/AuthLayout";
 import ErrorMessage, { getApiError, getApiFieldErrors } from "../components/ErrorMessage";
@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,6 +47,10 @@ function Login() {
     }
     try {
       const data = await auth.login(form);
+      if (location.state?.from) {
+        navigate(location.state.from);
+        return;
+      }
       if (data.user.is_super_admin) {
         navigate("/admin");
       } else if (data.applications?.length) {

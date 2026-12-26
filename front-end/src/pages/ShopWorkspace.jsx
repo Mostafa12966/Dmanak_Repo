@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { shopService } from "../services/shopService";
 import { repairService } from "../services/repairService";
 import { useAuth } from "../context/AuthContext";
-import ErrorMessage, { getApiError } from "../components/ErrorMessage";
+import ErrorMessage, { getApiError, getApiFieldErrors } from "../components/ErrorMessage";
 
 const statuses = ["received","inspecting","waiting_for_parts","repairing","repaired","ready_for_pickup","delivered"];
 
@@ -18,6 +18,9 @@ export default function ShopWorkspace() {
   const [orders, setOrders] = useState([]);
   const [memberships, setMemberships] = useState([]);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [devicesLoading, setDevicesLoading] = useState(true);
+  const [deviceError, setDeviceError] = useState("");
   const [busy, setBusy] = useState(false);
   const [deviceForm, setDeviceForm] = useState({ device_type:"", brand:"", model:"", serial_number:"" });
   const [orderForm, setOrderForm] = useState({ device_id:"", submitter_name:"", submitter_phone:"", submitter_email:"", problem:"", technician_membership_id:"" });
@@ -25,7 +28,7 @@ export default function ShopWorkspace() {
   const [membershipForm, setMembershipForm] = useState({ user_id:"", role:"technician", is_active:true });
 
   const load = async () => {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setDeviceError(""); setDevicesLoading(true);
     try {
       const [shopResponse, devicesResponse, ordersResponse] = await Promise.all([
         shopService.get(shopId),
@@ -47,8 +50,10 @@ export default function ShopWorkspace() {
       }
     } catch (requestError) {
       setError(getApiError(requestError));
+      setDeviceError("Unable to load devices for this shop. Please try again.");
     } finally {
       setBusy(false);
+      setDevicesLoading(false);
     }
   };
 
@@ -61,10 +66,17 @@ export default function ShopWorkspace() {
   };
 
   const createOrder = async (event) => {
-    event.preventDefault(); setError("");
+    event.preventDefault();
+    setError("");
+    setFieldErrors({});
+    if (!orderForm.device_id) {
+      setFieldErrors({ device_id: ["Select a device before creating the repair."] });
+      setError("Select a device before creating the repair.");
+      return;
+    }
     const payload = { ...orderForm, device_id: Number(orderForm.device_id), technician_membership_id: orderForm.technician_membership_id ? Number(orderForm.technician_membership_id) : null };
     try { await repairService.create(shopId, payload); setOrderForm({ device_id:"", submitter_name:"", submitter_phone:"", submitter_email:"", problem:"", technician_membership_id:"" }); await load(); }
-    catch (requestError) { setError(getApiError(requestError)); }
+    catch (requestError) { setFieldErrors(getApiFieldErrors(requestError)); setError(getApiError(requestError)); }
   };
 
   const updateStatus = async (orderId, status) => {
@@ -124,7 +136,26 @@ export default function ShopWorkspace() {
         <section className="content-card">
           <h2>Repair orders</h2>
           <form className="inline-form" onSubmit={createOrder}>
-            <select aria-label="Device" value={orderForm.device_id} onChange={(e)=>setOrderForm({...orderForm,device_id:e.target.value})} required><option value="">Select device</option>{devices.map(d=><option value={d.id} key={d.id}>{d.brand} {d.model}</option>)}</select>
+            <label>
+              <span>Select Device *</span>
+              <select
+                aria-label="Select Device"
+                aria-invalid={Boolean(fieldErrors.device_id)}
+                value={orderForm.device_id}
+                onChange={(e)=>{ setOrderForm({...orderForm,device_id:e.target.value}); setFieldErrors((current)=>({...current, device_id: undefined})); }}
+                required
+                disabled={devicesLoading || devices.length === 0}
+              >
+                <option value="">Select device</option>
+                {devices.map(d=><option value={d.id} key={d.id}>{d.device_type ? `${d.device_type}: ` : ""}{d.brand} {d.model}{d.serial_number ? ` (${d.serial_number})` : ""}</option>)}
+              </select>
+            </label>
+            {fieldErrors.device_id?.[0] && <div className="field-error" role="alert">{fieldErrors.device_id[0]}</div>}
+            {devicesLoading && <div className="loading-state">Loading devices...</div>}
+            {deviceError && <ErrorMessage error={deviceError} />}
+            {!devicesLoading && !deviceError && devices.length === 0 && (
+              <div className="empty-state">No devices are registered for this shop. Register a device before creating a repair order.</div>
+            )}
             <input placeholder="Submitter name" value={orderForm.submitter_name} onChange={(e)=>setOrderForm({...orderForm,submitter_name:e.target.value})} required />
             <input placeholder="Submitter phone" value={orderForm.submitter_phone} onChange={(e)=>setOrderForm({...orderForm,submitter_phone:e.target.value})} required />
             <input placeholder="Email (optional)" type="email" value={orderForm.submitter_email} onChange={(e)=>setOrderForm({...orderForm,submitter_email:e.target.value})} />

@@ -15,4 +15,5 @@ export const authService = {
   updateProfile: (payload) => api.patch("/profile", payload),
   changePassword: (payload) => api.put("/profile/password", payload),
   activateTechnician: (token, payload) => api.post(`/technician-invitations/${encodeURIComponent(token)}/activate`, payload),
+  acceptTechnicianInvitation: (token) => api.post(`/technician-invitations/${encodeURIComponent(token)}/accept`, {}),
 };

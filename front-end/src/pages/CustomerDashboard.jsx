@@ -66,6 +66,13 @@ function CustomerDashboard() {
             <p>{request.received_at ? new Date(request.received_at).toLocaleDateString() : "-"}</p>
 
             <StatusBadge status={request.current_status} />
+            {request.warranty && (
+              <div className="warranty-summary">
+                <strong>Warranty</strong>
+                <span>{request.warranty.warranty_code}</span>
+                <span>Expires {request.warranty.end_date}</span>
+              </div>
+            )}
           </div>
 
           <Link

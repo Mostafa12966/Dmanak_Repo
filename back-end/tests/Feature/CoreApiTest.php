@@ -8,6 +8,7 @@ use App\Enums\ShopStatus;
 use App\Models\RepairOrder;
 use App\Models\Shop;
 use App\Models\User;
+use App\Models\Warranty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -297,6 +298,115 @@ class CoreApiTest extends TestCase
             'repair_order_id' => $order->id,
             'issued_by_membership_id' => $technicianMembership->id,
         ]);
+    }
+
+    public function test_warranty_privacy_lookup_duplicate_and_claim_rules(): void
+    {
+        $admin = User::factory()->create();
+        $customer = User::factory()->create([
+            'phone' => '01077777777',
+        ]);
+        $otherCustomer = User::factory()->create();
+        [$shop, $adminMembership] = $this->approvedShopWithAdmin($admin);
+        $device = $shop->devices()->create([
+            'device_type' => 'Phone',
+            'brand' => 'Test',
+            'model' => 'Secure',
+        ]);
+        $order = RepairOrder::create([
+            'shop_id' => $shop->id,
+            'device_id' => $device->id,
+            'customer_id' => $customer->id,
+            'created_by_membership_id' => $adminMembership->id,
+            'tracking_code' => 'DM-SECURE-WARRANTY',
+            'submitter_name' => $customer->name,
+            'submitter_phone' => '01077777777',
+            'submitter_email' => $customer->email,
+            'problem' => 'Test',
+            'current_status' => RepairStatus::Delivered,
+            'received_at' => now(),
+            'delivered_at' => now(),
+        ]);
+        Sanctum::actingAs($admin);
+        $created = $this->postJson("/api/v1/shops/{$shop->id}/repair-orders/{$order->id}/warranties", [
+            'duration_days' => 365,
+            'start_date' => '2026-12-25',
+            'terms' => 'Parts and labor',
+        ])->assertCreated();
+        $warrantyId = $created->json('data.warranty.id');
+        $code = $created->json('data.warranty.warranty_code');
+
+        $this->postJson("/api/v1/shops/{$shop->id}/repair-orders/{$order->id}/warranties", [
+            'duration_days' => 365,
+            'start_date' => '2026-12-25',
+        ])->assertStatus(422);
+
+        Sanctum::actingAs($otherCustomer);
+        $this->getJson("/api/v1/warranties/{$warrantyId}")->assertNotFound();
+
+        Sanctum::actingAs($customer);
+        $this->getJson("/api/v1/warranties")->assertOk();
+        $this->getJson("/api/v1/warranties/{$warrantyId}")->assertOk();
+
+        $this->postJson('/api/v1/warranties/lookup', [
+            'warranty_code' => $code,
+            'phone' => '01077777777',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/warranties/lookup', [
+            'warranty_code' => 'DM-W-INVALID000',
+            'phone' => '01077777777',
+        ])->assertStatus(422);
+    }
+
+    public function test_unregistered_repair_warranty_can_be_claimed_only_by_matching_account(): void
+    {
+        $admin = User::factory()->create();
+        [$shop, $adminMembership] = $this->approvedShopWithAdmin($admin);
+        $device = $shop->devices()->create([
+            'device_type' => 'Laptop',
+            'brand' => 'Test',
+            'model' => 'Claim',
+        ]);
+        $order = RepairOrder::create([
+            'shop_id' => $shop->id,
+            'device_id' => $device->id,
+            'created_by_membership_id' => $adminMembership->id,
+            'tracking_code' => 'DM-CLAIM-WARRANTY',
+            'submitter_name' => 'Unregistered Customer',
+            'submitter_phone' => '01066666666',
+            'problem' => 'Test',
+            'current_status' => RepairStatus::Delivered,
+            'received_at' => now(),
+            'delivered_at' => now(),
+        ]);
+        Sanctum::actingAs($admin);
+        $created = $this->postJson("/api/v1/shops/{$shop->id}/repair-orders/{$order->id}/warranties", [
+            'duration_days' => 365,
+            'start_date' => '2026-12-25',
+        ])->assertCreated();
+        $code = $created->json('data.warranty.warranty_code');
+
+        $other = User::factory()->create(['phone' => '01011111111']);
+        Sanctum::actingAs($other);
+        $this->postJson('/api/v1/warranties/claim', [
+            'warranty_code' => $code,
+            'phone' => '01066666666',
+        ])->assertForbidden();
+
+        $owner = User::factory()->create(['phone' => '01066666666']);
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/v1/warranties/claim', [
+            'warranty_code' => $code,
+            'phone' => '01066666666',
+        ])->assertOk();
+
+        $another = User::factory()->create(['phone' => '01066666666']);
+        Sanctum::actingAs($another);
+        $this->postJson('/api/v1/warranties/claim', [
+            'warranty_code' => $code,
+            'phone' => '01066666666',
+        ])->assertStatus(409);
     }
 
     public function test_registration_honors_requested_username(): void
