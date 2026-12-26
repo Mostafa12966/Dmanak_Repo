@@ -1,0 +1,6 @@
+.env
+vendor
+node_modules
+tests
+.git
+storage/logs/*.log
