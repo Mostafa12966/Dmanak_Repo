@@ -18,6 +18,7 @@ function Technicians() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
   const [activationUrl, setActivationUrl] = useState("");
+  const [search, setSearch] = useState("");
 
   const load = async () => {
     const [membershipsResponse, invitationsResponse] = await Promise.all([
@@ -97,9 +98,26 @@ function Technicians() {
     { key: "expires_at", label: "Expires", render: (value) => (value ? new Date(value).toLocaleString() : "-") },
   ];
 
+  const keyword = search.trim().toLowerCase();
+  const filteredTechnicians = keyword
+    ? technicians.filter((technician) => (
+      (technician.user?.name || "").toLowerCase().includes(keyword) ||
+      (technician.user?.username || "").toLowerCase().includes(keyword) ||
+      (technician.user?.email || "").toLowerCase().includes(keyword)
+    ))
+    : technicians;
+
   return (
     <section className="content-card">
       <PageHeader title="Technicians" />
+
+      <input
+        className="search-input"
+        type="search"
+        placeholder="Search by name, username or email..."
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
       <ErrorMessage error={error} />
       {success && <div className="loading-state">{success}</div>}
       {activationUrl && (
@@ -142,7 +160,8 @@ function Technicians() {
 
       {loading ? <div className="loading-state">Loading technicians...</div> :
         technicians.length === 0 ? <div className="empty-state">No technicians found.</div> :
-          <DataTable columns={columns} data={technicians} />}
+          filteredTechnicians.length === 0 ? <div className="empty-state">No technicians match "{search.trim()}".</div> :
+            <DataTable columns={columns} data={filteredTechnicians} />}
 
       <h3>Invitations</h3>
       {loading ? <div className="loading-state">Loading invitations...</div> :

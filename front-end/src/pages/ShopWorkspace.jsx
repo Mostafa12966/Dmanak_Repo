@@ -25,7 +25,7 @@ export default function ShopWorkspace() {
   const [deviceForm, setDeviceForm] = useState({ device_type:"", brand:"", model:"", serial_number:"" });
   const [orderForm, setOrderForm] = useState({ device_id:"", submitter_name:"", submitter_phone:"", submitter_email:"", problem:"", technician_membership_id:"" });
   const [shopForm, setShopForm] = useState({ name:"", phone:"", email:"", address:"" });
-  const [membershipForm, setMembershipForm] = useState({ user_id:"", role:"technician", is_active:true });
+  const [membershipForm, setMembershipForm] = useState({ identifier:"", role:"technician", is_active:true });
 
   const load = async () => {
     setBusy(true); setError(""); setDeviceError(""); setDevicesLoading(true);
@@ -107,15 +107,25 @@ export default function ShopWorkspace() {
   const createMembership = async (event) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
+    const identifier = membershipForm.identifier.trim();
+    if (!identifier) {
+      setFieldErrors({ identifier: ["Enter the email or username of an existing account."] });
+      setError("Enter the email or username of an existing account.");
+      return;
+    }
     try {
+      // The server resolves this to an account: an email if it contains @,
+      // otherwise a username.
       await shopService.memberships.create(shopId, {
-        user_id: Number(membershipForm.user_id),
+        identifier,
         role: membershipForm.role,
         is_active: membershipForm.is_active,
       });
-      setMembershipForm({ user_id:"", role:"technician", is_active:true });
+      setMembershipForm({ identifier:"", role:"technician", is_active:true });
       await load();
     } catch (requestError) {
+      setFieldErrors(getApiFieldErrors(requestError));
       setError(getApiError(requestError));
     }
   };
@@ -193,7 +203,17 @@ export default function ShopWorkspace() {
           {membership?.role !== "shop_admin" ? <div className="empty-state">Only Shop Admins can manage memberships.</div> : (
             <>
               <form className="inline-form" onSubmit={createMembership}>
-                <input aria-label="User ID" type="number" min="1" placeholder="Registered user ID" value={membershipForm.user_id} onChange={(e)=>setMembershipForm({...membershipForm,user_id:e.target.value})} required />
+                <input
+                  aria-label="Email or username"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Email or username of an existing account"
+                  aria-invalid={Boolean(fieldErrors.identifier)}
+                  value={membershipForm.identifier}
+                  onChange={(e)=>{ setMembershipForm({...membershipForm,identifier:e.target.value}); setFieldErrors((current)=>({...current, identifier: undefined})); }}
+                  required
+                />
+                {fieldErrors.identifier?.[0] && <div className="field-error" role="alert">{fieldErrors.identifier[0]}</div>}
                 <select aria-label="Membership role" value={membershipForm.role} onChange={(e)=>setMembershipForm({...membershipForm,role:e.target.value})}><option value="technician">Technician</option><option value="shop_admin">Shop Admin</option></select>
                 <button className="primary" type="submit">Add membership</button>
               </form>

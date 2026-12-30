@@ -8,6 +8,7 @@ import { repairService } from "../services/repairService";
 function Customers() {
   const { shopId } = useParams();
   const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -32,13 +33,31 @@ function Customers() {
     { key: "email", label: "Email" }
   ];
 
+  const keyword = search.trim().toLowerCase();
+  const filteredCustomers = keyword
+    ? customers.filter((customer) => (
+      (customer.name || "").toLowerCase().includes(keyword) ||
+      (customer.phone || "").toLowerCase().includes(keyword) ||
+      (customer.email || "").toLowerCase().includes(keyword)
+    ))
+    : customers;
+
   return (
     <section className="content-card">
       <PageHeader title="Customers" />
+
+      <input
+        className="search-input"
+        type="search"
+        placeholder="Search by name, phone or email..."
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
       <ErrorMessage error={error} />
       {busy ? <div className="loading-state">Loading customers...</div> :
         customers.length === 0 ? <div className="empty-state">No customers found in repair orders.</div> :
-          <DataTable columns={columns} data={customers} />}
+          filteredCustomers.length === 0 ? <div className="empty-state">No customers match "{search.trim()}".</div> :
+            <DataTable columns={columns} data={filteredCustomers} />}
     </section>
   );
 }
