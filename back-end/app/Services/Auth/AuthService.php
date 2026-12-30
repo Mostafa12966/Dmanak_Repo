@@ -42,14 +42,19 @@ class AuthService
 
     public function login(array $credentials): array
     {
-        $user = User::where('email', $credentials['email'])->first();
+        // Registration asks people to choose a username, so an account can be
+        // reached by either one. Anything containing an @ is an email.
+        $identifier = trim((string) $credentials['email']);
+        $user = str_contains($identifier, '@')
+            ? User::where('email', mb_strtolower($identifier))->first()
+            : User::where('username', $identifier)->first();
 
         if (
             ! $user ||
             ! Hash::check($credentials['password'], $user->password)
         ) {
             throw ValidationException::withMessages([
-                'email' => ['Invalid email or password.'],
+                'email' => ['Invalid email, username or password.'],
             ]);
         }
 

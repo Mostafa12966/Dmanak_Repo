@@ -36,7 +36,7 @@ function Login() {
     setError("");
     setFieldErrors({});
     if (!form.email.trim()) {
-      setFieldErrors({ email: ["Email is required."] });
+      setFieldErrors({ email: ["Email or username is required."] });
       setBusy(false);
       return;
     }
@@ -82,15 +82,16 @@ function Login() {
         <p>Login to your account</p>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="email">Email Address</label>
+          <label htmlFor="email">Email or username</label>
 
           <input
             id="email"
-            type="email"
+            type="text"
             name="email"
+            autoComplete="username"
             value={form.email}
             onChange={handleChange}
-            placeholder="Enter your email"
+            placeholder="Enter your email or username"
             required
           />
           {fieldErrors.email && <span className="field-error">{fieldErrors.email[0]}</span>}

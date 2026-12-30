@@ -14,8 +14,11 @@ class LoginRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('email')) {
+            $identifier = trim((string) $this->input('email'));
+            // The field carries an email or a username; only emails are
+            // case-insensitive, so a username is left exactly as typed.
             $this->merge([
-                'email' => mb_strtolower(trim((string) $this->input('email'))),
+                'email' => str_contains($identifier, '@') ? mb_strtolower($identifier) : $identifier,
             ]);
         }
     }
@@ -23,7 +26,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
             'device_name' => ['nullable', 'string', 'max:255'],
         ];
@@ -32,8 +35,7 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please provide a valid email address.',
+            'email.required' => 'Email or username is required.',
             'password.required' => 'Password is required.',
         ];
     }
