@@ -9,10 +9,12 @@ use App\Http\Resources\MembershipResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Shop;
 use App\Models\ShopMembership;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MembershipController extends Controller
 {
@@ -39,21 +41,28 @@ class MembershipController extends Controller
     {
         $this->assertAdmin($request, $shop);
         $data = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            // The dashboard asks for the person's email or username instead of a
+            // numeric id. user_id stays accepted so older callers keep working.
+            'identifier' => ['nullable', 'string', 'max:255'],
             'role' => ['required', Rule::in([MembershipRole::ShopAdmin->value, MembershipRole::Technician->value])],
             'is_active' => ['sometimes', 'boolean'],
+        ], [
+            'user_id.exists' => 'No account with that ID.',
         ]);
 
-        $membership = DB::transaction(function () use ($shop, $request, $data) {
+        $user = $this->resolveUser($data);
+
+        $membership = DB::transaction(function () use ($shop, $request, $data, $user) {
             $shop = Shop::whereKey($shop->id)->lockForUpdate()->firstOrFail();
-            $existing = $shop->memberships()->where('user_id', $data['user_id'])->first();
+            $existing = $shop->memberships()->where('user_id', $user->id)->first();
             abort_if($existing, 422, 'This user already has a membership in the shop.');
             if ($data['role'] === MembershipRole::ShopAdmin->value) {
                 abort_if($shop->memberships()->where('role', MembershipRole::ShopAdmin->value)->where('is_active', true)->exists(), 422, 'The shop already has an active administrator.');
             }
 
             return $shop->memberships()->create([
-                'user_id' => $data['user_id'],
+                'user_id' => $user->id,
                 'role' => $data['role'],
                 'is_active' => $data['is_active'] ?? true,
                 'invited_by' => $request->user()->id,
@@ -63,6 +72,49 @@ class MembershipController extends Controller
         $membership->load('user');
 
         return ApiResponse::success('Staff membership created successfully.', ['membership' => (new MembershipResource($membership))->resolve($request)], 201);
+    }
+
+    /**
+     * Find the account the membership is for: by numeric id (older clients) or by
+     * the email or username the dashboard asks for, using the same email lookup as
+     * the technician invitation flow. An unknown identifier is a field error, not
+     * a 404, so the form can show it under the input.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function resolveUser(array $data): User
+    {
+        if (filled($data['user_id'] ?? null)) {
+            return User::findOrFail($data['user_id']);
+        }
+
+        $identifier = trim((string) ($data['identifier'] ?? ''));
+
+        if ($identifier === '') {
+            throw ValidationException::withMessages([
+                'identifier' => 'Enter the email or username of an existing account.',
+            ]);
+        }
+
+        if (str_contains($identifier, '@')) {
+            $user = User::where('email', mb_strtolower($identifier))->first();
+
+            throw_unless($user, ValidationException::withMessages([
+                'identifier' => 'No account with that email.',
+            ]));
+
+            return $user;
+        }
+
+        $user = User::where('username', $identifier)->first();
+
+        throw_unless($user, ValidationException::withMessages([
+            'identifier' => 'No account with that username.',
+        ]));
+
+        return $user;
     }
 
     public function update(Request $request, Shop $shop, ShopMembership $membership): JsonResponse
